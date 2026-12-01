@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { WEBHOOK_SECRET } from "../token.mjs";
 import { startUseCase } from "../application/start-use-case.mjs";
+import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { echoMessageUseCase } from "../application/echo-message-use-case.mjs";
 import { unknownCommandUseCase } from "../application/unknown-command-use-case.mjs";
 
@@ -12,13 +13,14 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   }
 
   const update = await c.req.json();
+  const message = update.message ?? update.edited_message;
 
-  if (!update.message?.text) {
+  if (!message?.text) {
     return c.json({});
   }
 
-  const chatId = update.message.chat.id;
-  const text = update.message.text.trim();
+  const chatId = message.chat.id;
+  const text = message.text.trim();
   const [firstWord] = text.split(/\s+/);
   const command = firstWord.split("@")[0].toLowerCase();
   const argument = text.slice(firstWord.length).trim();
@@ -27,6 +29,11 @@ telegramWebhookRouter.post("/webhook", async (c) => {
     case "/start":
       await startUseCase.execute({ chatId });
       break;
+    case "/convert": {
+      const [amount, ...rest] = argument.split(/\s+/);
+      await convertCurrencyUseCase.execute({ chatId, amount, currency: rest.join(" ") });
+      break;
+    }
     case "/echo":
       await echoMessageUseCase.execute({ chatId, text: argument });
       break;

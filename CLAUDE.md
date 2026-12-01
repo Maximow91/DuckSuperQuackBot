@@ -14,9 +14,11 @@ DuckSuperQuackBot/
 │   └── telegram-webhook-router.mjs        telegramWebhookRouter: POST /webhook
 ├── application/
 │   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
+│   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
 │   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
 │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
 └── adapters/
+    ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
     └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, setWebhook
 ```
 
@@ -42,7 +44,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ### Ответственность слоёв (separation of concerns)
 
-**Adapters** — единственное место, которое знает, как разговаривать с внешней системой (Telegram Bot API):
+**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, Frankfurter); один клиент на один сервис:
 - адрес API и токен, имена методов, `secret_token`, тело запроса и заголовки;
 - методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text)` → `{ chat_id, text }`);
 - `getUpdates(offset)` — для polling, сейчас не используется: при включённом вебхуке Telegram его не обслуживает;
@@ -50,13 +52,13 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 **Application** — логика бота (сценарий):
 - решает, что ответить: текст ответа на русском (`🦆 Повторяю за тобой: <текст>`) и подсказку, если аргумента нет;
-- получает простые данные (`{ chatId }`, `{ chatId, text }`), а не сырой апдейт Telegram;
+- получает простые данные (`{ chatId }`, `{ chatId, text }`, `{ chatId, amount, currency }`), а не сырой апдейт Telegram;
 - один сценарий — один use case; список команд есть только в тексте `startUseCase`, новую команду добавляем туда;
 - не знает про HTTP, Hono, `fetch`, формат Telegram и расписание.
 
 **Presentation** — как к нам стучатся снаружи:
 - Hono-приложение, роутеры, маршруты, коды ответов, адреса и порты;
-- роутер проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case;
+- роутер проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case; аргумент `/convert` делит на сумму (первое слово) и валюту (остальное);
 - неизвестная команда и обычный текст идут в `unknownCommandUseCase`;
 - вызывает только use case.
 
@@ -84,12 +86,22 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - Ответ Telegram на `data.ok` не проверяем и ошибку не бросаем, как в конспекте. `setWebhook` возвращает ответ целиком: `index.mjs` выводит его, и `ok: false` видно в консоли. Ошибка `sendMessage` сейчас не видна нигде.
 - `parse_mode` не используем: текст уходит как есть, поэтому `<`, `*`, `_` от пользователя не нужно экранировать.
 
+## Работа с внешними API данных
+
+- `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает число `rate`. Суммы API не пересчитывает, умножает use case.
+- Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (`404`, `422`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
+- У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
+- Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`.
+- Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency` и `maxAmount` — в use case, `baseUrl` и `timeoutMs` — в адаптере. Общего файла констант нет.
+
 ## Вебхук
 
 - `index.mjs` после старта сервера вызывает `telegramApiClient.setWebhook(webhookUrl)` и выводит результат. URL вебхука собирается в `index.mjs` из адреса туннеля и пути `/telegram/webhook`.
 - Адрес туннеля прописан в коде — это хардкод только для разработки. Адрес Cloudflare Quick Tunnel меняется при каждом запуске `npm run tunnel`: его нужно вставить в `index.mjs` и перезапустить сервер.
 - `telegramWebhookRouter` проверяет заголовок `X-Telegram-Bot-Api-Secret-Token`. Не совпал с `WEBHOOK_SECRET` — `401 { message: "Unauthorized" }`.
-- Апдейт без `message.text` (стикер, правка сообщения) роутер подтверждает пустым `{}` и не передаёт в use case.
+- Роутер берёт `update.message`, а если его нет, `update.edited_message`: правка сообщения работает как новая команда.
+- Апдейт без текста (стикер, служебное событие) роутер подтверждает пустым `{}` и не передаёт в use case.
 - Неизвестный путь — `404 { message: "Not Found ☕", code: "404" }` из `http-app.mjs`.
 - Порядок запуска: сначала `npm run tunnel` (берём адрес), потом `npm start`. Порт — `process.env.PORT`, по умолчанию `3002`.
 
