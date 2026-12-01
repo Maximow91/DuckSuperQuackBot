@@ -1,29 +1,37 @@
 @startuml container
 !include <C4/C4_Container>
 
-title Echo bot: Containers
+title DuckSuperQuackBot: Containers
 
 LAYOUT_LEFT_RIGHT()
 skinparam nodesep 70
 skinparam ranksep 110
 
-Person(user, "Telegram user", "Writes to the bot in the messenger")
+Person(user, "Telegram user", "Sends commands to the bot in the messenger")
 
 System_Ext(telegram, "Telegram", "Messenger and Bot API (api.telegram.org)")
 System_Ext(cloudflare, "Cloudflare Edge", "Quick Tunnel: *.trycloudflare.com, HTTPS")
 
-System_Boundary(bot, "Echo bot") {
-  Container(app, "HTTP application", "Node.js 20, Hono, @hono/node-server", "Receives the webhook on port 3002, replies to the user through the Bot API. Run: npm start")
+System_Boundary(bot, "DuckSuperQuackBot") {
+  Container(app, "HTTP application", "Node.js 20, Hono, @hono/node-server", "Receives the webhook on port 3002, runs the commands and replies through the Bot API. Run: npm start")
   Container(tunnel, "cloudflared", "Cloudflare Tunnel agent", "Keeps an outbound connection to Cloudflare and forwards requests to localhost:3002. Run: npm run tunnel")
-  ContainerDb(secrets, "token.mjs", "ES module, not in git", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+  ContainerDb(secrets, "token.mjs", "ES module, not in git", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
 }
 
-Rel(user, telegram, "Sends a message, receives the reply", "Telegram client")
+System_Ext(weather, "WeatherAPI.com", "Current weather by city, requires an API key")
+System_Ext(frankfurter, "Frankfurter", "Currency exchange rates, no key")
+System_Ext(ducks, "random-d.uk", "Random duck photos, no key")
+
+Rel(user, telegram, "Sends a command, receives the reply", "Telegram client")
 Rel(telegram, cloudflare, "Delivers the update with the secret in a header", "HTTPS POST /telegram/webhook")
 Rel(cloudflare, tunnel, "Passes the request", "QUIC, connection opened from inside")
 Rel(tunnel, app, "Forwards the request", "HTTP, localhost:3002")
-Rel(app, secrets, "Reads the token and the secret", "import")
-Rel(app, telegram, "setWebhook, sendMessage", "HTTPS, JSON")
+Rel(app, secrets, "Reads the token, the secret and the API key", "import")
+Rel(app, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS, JSON")
+Rel(app, weather, "GET /v1/current.json", "HTTPS, JSON")
+Rel(app, frankfurter, "GET /v2/rate/{base}/{quote}", "HTTPS, JSON")
+Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
+Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
 
 SHOW_LEGEND()
 @enduml

@@ -1,19 +1,26 @@
 @startuml context
 !include <C4/C4_Context>
 
-title Echo bot: System Context
+title DuckSuperQuackBot: System Context
 
-Person(user, "Telegram user", "Writes to the bot in the messenger")
+Person(user, "Telegram user", "Sends commands to the bot in the messenger")
 
-System(bot, "Echo bot", "Repeats the message text after 5 seconds: I repeat after you: ...")
+System(bot, "DuckSuperQuackBot", "Answers commands: weather, conversion to USD, duck photos, echo")
 
 System_Ext(telegram, "Telegram", "Messenger and Bot API (api.telegram.org)")
 System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Public HTTPS address *.trycloudflare.com for the local server")
+System_Ext(weather, "WeatherAPI.com", "Current weather by city, requires an API key")
+System_Ext(frankfurter, "Frankfurter", "Currency exchange rates, no key")
+System_Ext(ducks, "random-d.uk", "Random duck photos, no key")
 
-Rel(user, telegram, "Sends a message, receives the reply", "Telegram client")
+Rel(user, telegram, "Sends a command, receives the reply", "Telegram client")
 Rel(telegram, cloudflare, "Delivers the update", "HTTPS POST /telegram/webhook")
 Rel(cloudflare, bot, "Forwards the request", "tunnel")
-Rel(bot, telegram, "Registers the webhook, sends the reply", "HTTPS, Bot API")
+Rel(bot, telegram, "Registers the webhook, sends messages and photos", "HTTPS, Bot API")
+Rel(bot, weather, "Gets the current weather", "HTTPS, JSON")
+Rel(bot, frankfurter, "Gets the rate to USD", "HTTPS, JSON")
+Rel(bot, ducks, "Gets a photo URL", "HTTPS, JSON")
+Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
 
 SHOW_LEGEND()
 @enduml

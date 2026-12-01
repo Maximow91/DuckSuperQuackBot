@@ -1,7 +1,7 @@
 @startuml deployment
 !include <C4/C4_Deployment>
 
-title Echo bot: Deployment (local development)
+title DuckSuperQuackBot: Deployment (local development)
 
 Deployment_Node(mac, "Developer's MacBook", "macOS, arm64") {
   Deployment_Node(node, "Node.js", "v20, npm start process") {
@@ -11,7 +11,7 @@ Deployment_Node(mac, "Developer's MacBook", "macOS, arm64") {
     Container(tunnel, "Tunnel agent", "cloudflared", "Quick Tunnel without an account, forwards requests to localhost:3002")
   }
   Deployment_Node(fs, "File system", "project root") {
-    ContainerDb(secrets, "token.mjs", "ES module, in .gitignore", "TELEGRAM_TOKEN, WEBHOOK_SECRET")
+    ContainerDb(secrets, "token.mjs", "ES module, in .gitignore", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
   }
 }
 
@@ -23,12 +23,22 @@ Deployment_Node(tg, "Telegram", "Telegram cloud") {
   Container_Ext(botApi, "Bot API", "api.telegram.org", "Stores the webhook address and the secret, delivers updates")
 }
 
+Deployment_Node(data, "Data services", "Public internet APIs") {
+  Container_Ext(weather, "WeatherAPI.com", "api.weatherapi.com", "Current weather, requires an API key")
+  Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Currency exchange rates, no key")
+  Container_Ext(ducks, "random-d.uk", "random-d.uk/api/v2", "Random duck photos, no key")
+}
+
 Rel(tunnel, edge, "Opens the connection from inside", "QUIC, outbound port 7844")
 Rel(botApi, edge, "Update", "HTTPS POST /telegram/webhook")
 Rel(edge, tunnel, "Passes the request", "over the open connection")
 Rel(tunnel, app, "Forwards the request", "HTTP, localhost:3002")
 Rel(app, secrets, "Reads on startup", "import")
-Rel(app, botApi, "setWebhook, sendMessage", "HTTPS, JSON")
+Rel(app, botApi, "setWebhook, sendMessage, sendPhoto", "HTTPS, JSON")
+Rel(app, weather, "GET /v1/current.json", "HTTPS, JSON")
+Rel(app, frankfurter, "GET /v2/rate/{base}/{quote}", "HTTPS, JSON")
+Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
+Rel(botApi, ducks, "Downloads the photo by URL", "HTTP")
 
 SHOW_LEGEND()
 @enduml
