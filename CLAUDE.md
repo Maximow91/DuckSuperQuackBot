@@ -13,7 +13,9 @@ DuckSuperQuackBot/
 │   ├── http-app.mjs                       httpApp: Hono-приложение, подключает роутеры, 404
 │   └── telegram-webhook-router.mjs        telegramWebhookRouter: POST /webhook
 ├── application/
-│   └── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
+│   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
+│   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
+│   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
 └── adapters/
     └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, setWebhook
 ```
@@ -33,9 +35,9 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 ### Объекты, а не классы
 
 - **Классы не используем.** Каждый модуль слоя экспортирует один объект как `export const`. В application и adapters это объектный литерал. В presentation это объект Hono (`export const httpApp = new Hono()`, `export const telegramWebhookRouter = new Hono()`), маршруты на нём объявляются в том же файле.
-- Состояние и настройки (например, `baseUrl`, `replyDelayMs`) хранятся полями объекта.
+- Состояние и настройки (например, `baseUrl`) хранятся полями объекта.
 - В адаптере методы обращаются к своему объекту через `this` (`this.baseUrl`), как в конспекте. Это работает, потому что их всегда вызывают через объект: `telegramApiClient.sendMessage(...)`.
-- Если метод передаётся как колбэк без объекта (`array.map(obj.method)`, `setInterval(obj.method, ...)`), `this` в нём будет `undefined`. В таком методе обращаемся к объекту по имени (`echoMessageUseCase.replyDelayMs`). В use case так и сделано.
+- Если метод передаётся как колбэк без объекта (`array.map(obj.method)`, `setInterval(obj.method, ...)`), `this` в нём будет `undefined`. В таком методе обращаемся к объекту по имени (`telegramApiClient.baseUrl`).
 - Модуль при импорте может создать объект Hono и объявить маршруты, но не запускает сервер и не ходит в сеть. Запуск — только в `index.mjs`.
 
 ### Ответственность слоёв (separation of concerns)
@@ -47,13 +49,15 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - `setWebhook(webhookUrl)` получает URL параметром и возвращает ответ Telegram целиком (`{ ok, result, description }`): кому интересно, тот сам сделает `await`.
 
 **Application** — логика бота (сценарий):
-- решает, что ответить: текст ответа (`🦆 I repeat after you: <текст>`) и задержку `replyDelayMs` (5 секунд);
-- получает простые данные `{ chatId, text }`, а не сырой апдейт Telegram;
+- решает, что ответить: текст ответа на русском (`🦆 Повторяю за тобой: <текст>`) и подсказку, если аргумента нет;
+- получает простые данные (`{ chatId }`, `{ chatId, text }`), а не сырой апдейт Telegram;
+- один сценарий — один use case; список команд есть только в тексте `startUseCase`, новую команду добавляем туда;
 - не знает про HTTP, Hono, `fetch`, формат Telegram и расписание.
 
 **Presentation** — как к нам стучатся снаружи:
 - Hono-приложение, роутеры, маршруты, коды ответов, адреса и порты;
-- роутер проверяет секрет и переводит апдейт вебхука в `{ chatId, text }` (маппинг `update` → `{ chatId, text }`), потом вызывает use case;
+- роутер проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case;
+- неизвестная команда и обычный текст идут в `unknownCommandUseCase`;
 - вызывает только use case.
 
 ### Именование
@@ -111,4 +115,4 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 - `node --check` для каждого изменённого файла.
 - Поведение проверяем на подменённом `fetch` (`node --import <stub>.mjs <запуск>.mjs`), а не на живом боте: настоящий запуск вызывает `setWebhook` и отправляет сообщения в чаты.
-- Тестовый запуск — на другом порту через `PORT=3199` (порт 3002 может быть занят живым сервером). Чтобы не ждать 5 секунд, скрипт запуска сначала меняет `echoMessageUseCase.replyDelayMs`, потом импортирует `index.mjs`.
+- Тестовый запуск — на другом порту через `PORT=3199` (порт 3002 может быть занят живым сервером).
