@@ -16,12 +16,14 @@ DuckSuperQuackBot/
 │   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
 │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
 │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
+│   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
 │   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
 │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
 └── adapters/
     ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
     ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
-    └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, setWebhook
+    ├── duck-api-client.mjs                duckApiClient: getRandomPhotoUrl()
+    └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, sendPhoto, setWebhook
 ```
 
 Presentation — это primary (driving) адаптеры: то, что «пинает» приложение. Раньше пинал таймер polling'а, теперь пинает Hono. При смене фреймворка меняется только presentation, `application/` и `adapters/` остаются прежними.
@@ -46,7 +48,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ### Ответственность слоёв (separation of concerns)
 
-**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter); один клиент на один сервис:
+**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter, random-d.uk); один клиент на один сервис:
 - адрес API и токен, имена методов, `secret_token`, тело запроса и заголовки;
 - методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text)` → `{ chat_id, text }`);
 - `getUpdates(offset)` — для polling, сейчас не используется: при включённом вебхуке Telegram его не обслуживает;
@@ -84,19 +86,20 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Работа с Telegram Bot API
 
-- Каждый метод адаптера сам делает свой `fetch`: `getUpdates` — `GET` с `offset` в query, `sendMessage` и `setWebhook` — `POST` с JSON-телом (`Content-Type: application/json`).
-- Ответ Telegram на `data.ok` не проверяем и ошибку не бросаем, как в конспекте. `setWebhook` возвращает ответ целиком: `index.mjs` выводит его, и `ok: false` видно в консоли. Ошибка `sendMessage` сейчас не видна нигде.
+- Каждый метод адаптера сам делает свой `fetch`: `getUpdates` — `GET` с `offset` в query, `sendMessage`, `sendPhoto` и `setWebhook` — `POST` с JSON-телом (`Content-Type: application/json`).
+- Ответ Telegram на `data.ok` не проверяем и ошибку не бросаем, как в конспекте. Исключение — `sendPhoto`: картинку по ссылке скачивает Telegram и может отказать, поэтому при `!response.ok` метод бросает исключение. `setWebhook` возвращает ответ целиком: `index.mjs` выводит его, и `ok: false` видно в консоли. Ошибка `sendMessage` сейчас не видна нигде.
 - `parse_mode` не используем: текст уходит как есть, поэтому `<`, `*`, `_` от пользователя не нужно экранировать.
 
 ## Работа с внешними API данных
 
 - `weatherApiClient.getCurrentWeather(city, language)` — `GET https://api.weatherapi.com/v1/current.json` с параметрами `key`, `q`, `lang`. Возвращает `{ city, country, temperature, condition }`. «Город не найден» — `400` с `error.code` `1006` (`notFoundCode`), любой другой `400` — исключение.
 - `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает число `rate`. Суммы API не пересчитывает, умножает use case.
+- `duckApiClient.getRandomPhotoUrl()` — `GET https://random-d.uk/api/v2/random?type=jpg`, без ключа. Возвращает адрес картинки (`url`), `null` не бывает.
 - Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (у Frankfurter `404` и `422`, у WeatherAPI код `1006`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
-- Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`.
+- Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же.
 - Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency`, `maxAmount`, `language` и `maxCityLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency`, `maxAmount`, `language`, `maxCityLength` и `maxTextLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
 ## Вебхук
 
@@ -104,7 +107,8 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - Адрес туннеля прописан в коде — это хардкод только для разработки. Адрес Cloudflare Quick Tunnel меняется при каждом запуске `npm run tunnel`: его нужно вставить в `index.mjs` и перезапустить сервер.
 - `telegramWebhookRouter` проверяет заголовок `X-Telegram-Bot-Api-Secret-Token`. Не совпал с `WEBHOOK_SECRET` — `401 { message: "Unauthorized" }`.
 - Роутер берёт `update.message`, а если его нет, `update.edited_message`: правка сообщения работает как новая команда.
-- Апдейт без текста (стикер, служебное событие) роутер подтверждает пустым `{}` и не передаёт в use case.
+- Новое сообщение без текста (стикер, фото) в личном чате (`chat.type === "private"`) роутер передаёт в `unknownCommandUseCase`.
+- Остальные апдейты без текста (группы, правки, служебные события) роутер подтверждает пустым `{}` и не передаёт в use case.
 - Неизвестный путь — `404 { message: "Not Found ☕", code: "404" }` из `http-app.mjs`.
 - Порядок запуска: сначала `npm run tunnel` (берём адрес), потом `npm start`. Порт — `process.env.PORT`, по умолчанию `3002`.
 
