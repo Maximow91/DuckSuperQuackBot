@@ -14,10 +14,12 @@ DuckSuperQuackBot/
 │   └── telegram-webhook-router.mjs        telegramWebhookRouter: POST /webhook
 ├── application/
 │   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
+│   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
 │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
 │   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
 │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
 └── adapters/
+    ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
     ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
     └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, setWebhook
 ```
@@ -44,7 +46,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ### Ответственность слоёв (separation of concerns)
 
-**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, Frankfurter); один клиент на один сервис:
+**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter); один клиент на один сервис:
 - адрес API и токен, имена методов, `secret_token`, тело запроса и заголовки;
 - методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text)` → `{ chat_id, text }`);
 - `getUpdates(offset)` — для polling, сейчас не используется: при включённом вебхуке Telegram его не обслуживает;
@@ -52,7 +54,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 **Application** — логика бота (сценарий):
 - решает, что ответить: текст ответа на русском (`🦆 Повторяю за тобой: <текст>`) и подсказку, если аргумента нет;
-- получает простые данные (`{ chatId }`, `{ chatId, text }`, `{ chatId, amount, currency }`), а не сырой апдейт Telegram;
+- получает простые данные (`{ chatId }`, `{ chatId, text }`, `{ chatId, city }`, `{ chatId, amount, currency }`), а не сырой апдейт Telegram;
 - один сценарий — один use case; список команд есть только в тексте `startUseCase`, новую команду добавляем туда;
 - не знает про HTTP, Hono, `fetch`, формат Telegram и расписание.
 
@@ -88,12 +90,13 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Работа с внешними API данных
 
+- `weatherApiClient.getCurrentWeather(city, language)` — `GET https://api.weatherapi.com/v1/current.json` с параметрами `key`, `q`, `lang`. Возвращает `{ city, country, temperature, condition }`. «Город не найден» — `400` с `error.code` `1006` (`notFoundCode`), любой другой `400` — исключение.
 - `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает число `rate`. Суммы API не пересчитывает, умножает use case.
-- Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (`404`, `422`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
+- Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (у Frankfurter `404` и `422`, у WeatherAPI код `1006`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
 - Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`.
 - Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency` и `maxAmount` — в use case, `baseUrl` и `timeoutMs` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency`, `maxAmount`, `language` и `maxCityLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
 ## Вебхук
 
@@ -113,8 +116,9 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Секреты
 
-- `TELEGRAM_TOKEN` и `WEBHOOK_SECRET` лежат в `token.mjs` в корне проекта.
-- `TELEGRAM_TOKEN` импортируется только в адаптере. `WEBHOOK_SECRET` — в адаптере (отправить в `setWebhook`) и в `telegramWebhookRouter` (проверить заголовок).
+- `TELEGRAM_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY` лежат в `token.mjs` в корне проекта.
+- `WEATHER_API_KEY` импортируется только в `weatherApiClient`. Ключ уходит в адресе запроса, поэтому адрес в консоль не выводим.
+- `TELEGRAM_TOKEN` импортируется только в `telegramApiClient`. `WEBHOOK_SECRET` — в адаптере (отправить в `setWebhook`) и в `telegramWebhookRouter` (проверить заголовок).
 - `token.mjs` в `.gitignore`. **Никогда не коммитить** его и не вписывать токен или секрет в код.
 
 ## Диаграммы

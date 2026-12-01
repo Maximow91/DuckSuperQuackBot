@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { WEBHOOK_SECRET } from "../token.mjs";
 import { startUseCase } from "../application/start-use-case.mjs";
+import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { echoMessageUseCase } from "../application/echo-message-use-case.mjs";
 import { unknownCommandUseCase } from "../application/unknown-command-use-case.mjs";
@@ -28,6 +29,9 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   switch (command) {
     case "/start":
       await startUseCase.execute({ chatId });
+      break;
+    case "/weather":
+      await getWeatherUseCase.execute({ chatId, city: argument });
       break;
     case "/convert": {
       const [amount, ...rest] = argument.split(/\s+/);
