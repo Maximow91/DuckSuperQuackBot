@@ -46,7 +46,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
    npm run tunnel
    ```
 
-4. Вставить адрес в `webhookUrl` в `index.mjs` и во втором терминале запустить бота:
+4. Вставить адрес в `webhookUrl` в `src/index.mjs` и во втором терминале запустить бота:
 
    ```bash
    npm start
@@ -56,7 +56,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 
 ## Архитектура
 
-Три слоя, зависимости идут только сверху вниз: `presentation → application → adapters`.
+Код лежит в `src/`. Три слоя, зависимости идут только сверху вниз: `presentation → application → adapters`.
 
 - `presentation/` принимает вебхук, разбирает команду и выбирает use case;
 - `application/` проверяет ввод, выполняет сценарий и готовит текст ответа;

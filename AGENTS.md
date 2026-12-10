@@ -6,24 +6,26 @@
 
 ```
 DuckSuperQuackBot/
-├── index.mjs                              точка входа: serve + setWebhook
-├── CLAUDE.md
+├── AGENTS.md
 ├── package.json
-├── presentation/
-│   ├── http-app.mjs                       httpApp: Hono-приложение, подключает роутеры, 404
-│   └── telegram-webhook-router.mjs        telegramWebhookRouter: POST /webhook
-├── application/
-│   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
-│   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
-│   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
-│   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
-│   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
-│   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
-└── adapters/
-    ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
-    ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
-    ├── duck-api-client.mjs                duckApiClient: getRandomPhotoUrl()
-    └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, sendPhoto, setWebhook
+├── token.mjs                              секреты, в .gitignore
+└── src/
+    ├── index.mjs                          точка входа: serve + setWebhook
+    ├── presentation/
+    │   ├── http-app.mjs                       httpApp: Hono-приложение, подключает роутеры, 404
+    │   └── telegram-webhook-router.mjs        telegramWebhookRouter: POST /webhook
+    ├── application/
+    │   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
+    │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
+    │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
+    │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
+    │   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
+    │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
+    └── adapters/
+        ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
+        ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
+        ├── duck-api-client.mjs                duckApiClient: getRandomPhotoUrl()
+        └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, sendPhoto, setWebhook
 ```
 
 Presentation — это primary (driving) адаптеры: то, что «пинает» приложение. Раньше пинал таймер polling'а, теперь пинает Hono. При смене фреймворка меняется только presentation, `application/` и `adapters/` остаются прежними.
@@ -35,6 +37,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - Слой импортирует только слой ровно под собой. Presentation не обращается к adapters напрямую.
 - Нижний слой ничего не знает о верхних и ничего из них не импортирует.
 - Импорты внутри одного слоя разрешены: `http-app.mjs` подключает роутеры из соседних файлов `presentation/`. Правило выше запрещает только прыжки через слой и импорты снизу вверх.
+- Код лежит в `src/`: три папки слоёв и `index.mjs`. В корне — `token.mjs`, `package.json`, документация.
 - `index.mjs` — не слой, а точка сборки: импортирует `httpApp` из presentation и `telegramApiClient` из adapters, запускает сервер и регистрирует вебхук.
 - **Без dependency inversion.** Никаких интерфейсов, портов, передачи зависимостей параметрами или фабрик. Верхний слой импортирует нижний объект по имени и вызывает его напрямую.
 
@@ -120,7 +123,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Секреты
 
-- `TELEGRAM_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY` лежат в `token.mjs` в корне проекта.
+- `TELEGRAM_TOKEN`, `WEBHOOK_SECRET` и `WEATHER_API_KEY` лежат в `token.mjs` в корне проекта, вне `src/`. Слои импортируют его как `../../token.mjs`.
 - `WEATHER_API_KEY` импортируется только в `weatherApiClient`. Ключ уходит в адресе запроса, поэтому адрес в консоль не выводим.
 - `TELEGRAM_TOKEN` импортируется только в `telegramApiClient`. `WEBHOOK_SECRET` — в адаптере (отправить в `setWebhook`) и в `telegramWebhookRouter` (проверить заголовок).
 - `token.mjs` в `.gitignore`. **Никогда не коммитить** его и не вписывать токен или секрет в код.

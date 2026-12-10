@@ -1,4 +1,4 @@
-import { WEATHER_API_KEY } from "../token.mjs";
+import { WEATHER_API_KEY } from "../../token.mjs";
 
 export const weatherApiClient = {
   baseUrl: "https://api.weatherapi.com/v1",
