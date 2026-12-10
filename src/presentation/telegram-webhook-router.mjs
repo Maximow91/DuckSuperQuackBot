@@ -4,7 +4,6 @@ import { startUseCase } from "../application/start-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { getDuckPhotoUseCase } from "../application/get-duck-photo-use-case.mjs";
-import { echoMessageUseCase } from "../application/echo-message-use-case.mjs";
 import { unknownCommandUseCase } from "../application/unknown-command-use-case.mjs";
 
 export const telegramWebhookRouter = new Hono();
@@ -45,9 +44,6 @@ telegramWebhookRouter.post("/webhook", async (c) => {
     }
     case "/duck":
       await getDuckPhotoUseCase.execute({ chatId });
-      break;
-    case "/echo":
-      await echoMessageUseCase.execute({ chatId, text: argument });
       break;
     default:
       await unknownCommandUseCase.execute({ chatId });

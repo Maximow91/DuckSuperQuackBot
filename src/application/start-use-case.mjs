@@ -10,7 +10,6 @@ export const startUseCase = {
       "/weather <город> - погода сейчас, например: /weather Минск",
       "/convert <сумма> <валюта> - переведу в доллары, например: /convert 100 EUR",
       "/duck - пришлю случайную утку",
-      "/echo <текст> - повторю за тобой, например: /echo привет",
     ].join("\n");
 
     await telegramApiClient.sendMessage(chatId, text);

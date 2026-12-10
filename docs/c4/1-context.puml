@@ -5,7 +5,7 @@ title DuckSuperQuackBot: System Context
 
 Person(user, "Telegram user", "Sends commands to the bot in the messenger")
 
-System(bot, "DuckSuperQuackBot", "Answers commands: weather, conversion to USD, duck photos, echo")
+System(bot, "DuckSuperQuackBot", "Answers commands: weather, conversion to USD, duck photos")
 
 System_Ext(telegram, "Telegram", "Messenger and Bot API (api.telegram.org)")
 System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Public HTTPS address *.trycloudflare.com for the local server")

@@ -19,7 +19,6 @@ DuckSuperQuackBot/
     │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
     │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
     │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
-    │   ├── echo-message-use-case.mjs          echoMessageUseCase: execute({ chatId, text })
     │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
     └── adapters/
         ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
@@ -58,8 +57,8 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - `setWebhook(webhookUrl)` получает URL параметром и возвращает ответ Telegram целиком (`{ ok, result, description }`): кому интересно, тот сам сделает `await`.
 
 **Application** — логика бота (сценарий):
-- решает, что ответить: текст ответа на русском (`🦆 Повторяю за тобой: <текст>`) и подсказку, если аргумента нет;
-- получает простые данные (`{ chatId }`, `{ chatId, text }`, `{ chatId, city }`, `{ chatId, amount, currency }`), а не сырой апдейт Telegram;
+- решает, что ответить: текст ответа на русском и подсказку, если аргумента нет;
+- получает простые данные (`{ chatId }`, `{ chatId, city }`, `{ chatId, amount, currency }`), а не сырой апдейт Telegram;
 - один сценарий — один use case; список команд есть только в тексте `startUseCase`, новую команду добавляем туда;
 - не знает про HTTP, Hono, `fetch`, формат Telegram и расписание.
 
@@ -75,7 +74,6 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 |---|---|---|
 | Presentation, приложение | `httpApp` | `http-app.mjs` |
 | Presentation, роутер | `telegramWebhookRouter` | `telegram-webhook-router.mjs` |
-| Application | `echoMessageUseCase` | `echo-message-use-case.mjs` |
 | Adapters | `telegramApiClient` | `telegram-api-client.mjs` |
 
 Суффиксы ролей: `...Router` для роутеров Hono в presentation, `...UseCase` в application, `...Client` в adapters. Главный метод use case — `execute`. Один объект — один файл. Имена папок слоёв: `presentation`, `application`, `adapters`.
@@ -102,7 +100,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
 - Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же.
 - Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency`, `maxAmount`, `language`, `maxCityLength` и `maxTextLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency`, `maxAmount`, `language` и `maxCityLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
 ## Вебхук
 

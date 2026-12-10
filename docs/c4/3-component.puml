@@ -16,7 +16,6 @@ Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
 
   Component(start, "startUseCase", "application", "/start: greeting and the list of commands")
   Component(unknown, "unknownCommandUseCase", "application", "Other text, private messages without text: hint to use /start")
-  Component(echo, "echoMessageUseCase", "application", "/echo: validates and repeats the text")
   Component(getWeather, "getWeatherUseCase", "application", "/weather: validates the city, replies with the weather")
   Component(convert, "convertCurrencyUseCase", "application", "/convert: validates the amount and the currency, calculates USD")
   Component(getDuck, "getDuckPhotoUseCase", "application", "/duck: sends a random duck photo")
@@ -40,14 +39,12 @@ Rel_D(httpApp, router, "route('/telegram')")
 
 Rel_D(router, start, "/start")
 Rel_D(router, unknown, "default")
-Rel_D(router, echo, "/echo")
 Rel_D(router, getWeather, "/weather")
 Rel_D(router, convert, "/convert")
 Rel_D(router, getDuck, "/duck")
 
 Rel_D(start, telegramClient, "sendMessage")
 Rel_D(unknown, telegramClient, "sendMessage")
-Rel_D(echo, telegramClient, "sendMessage")
 Rel_D(getWeather, telegramClient, "sendMessage")
 Rel_D(convert, telegramClient, "sendMessage")
 Rel_D(getDuck, telegramClient, "sendPhoto, sendMessage")
