@@ -78,6 +78,8 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 Суффиксы ролей: `...Router` для роутеров Hono в presentation, `...UseCase` в application, `...Client` в adapters. Главный метод use case — `execute`. Один объект — один файл. Имена папок слоёв: `presentation`, `application`, `adapters`.
 
+Имя use case одинаково на use case диаграмме, на C4 и в коде: `UC_ConvertCurrency` ↔ `uc-convert-currency.puml` ↔ `convertCurrencyUseCase` ↔ `convert-currency-use-case.mjs`. Если use case уже есть в коде, под код переименовывается диаграмма; для нового сценария имя задаёт use case диаграмма.
+
 ### Куда класть новое
 
 - Новый сценарий поведения бота → новый `...UseCase` в `application/` с методом `execute`.

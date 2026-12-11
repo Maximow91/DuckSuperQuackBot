@@ -12,17 +12,17 @@ Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
   Component(index, "index.mjs", "Entry point", "serve on PORT (3002 by default), then setWebhook(webhookUrl)")
 
   Component(httpApp, "httpApp", "presentation, Hono", "Mounts routers with route('/telegram'), unknown path: 404 Not Found")
-  Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "POST /webhook: checks the secret (otherwise 401), splits the text into a command and an argument, picks a use case")
+  Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "POST /webhook: checks the secret (otherwise 401), handles edited messages like new ones (reply to the edited one), splits the text into a command and an argument, picks a use case")
 
-  Component(start, "startUseCase", "application", "/start: greeting and the list of commands")
-  Component(unknown, "unknownCommandUseCase", "application", "Other text, private messages without text: hint to use /start")
-  Component(getWeather, "getWeatherUseCase", "application", "/weather: validates the city, replies with the weather")
-  Component(convert, "convertCurrencyUseCase", "application", "/convert: validates the amount and the currency, calculates USD")
-  Component(getDuck, "getDuckPhotoUseCase", "application", "/duck: sends a random duck photo")
+  Component(start, "startUseCase", "application", "/start: greeting by the first name with examples of /convert, /weather and /duck")
+  Component(unknown, "unknownCommandUseCase", "application", "Other text, unknown commands, messages without text: the list of commands without /start")
+  Component(getWeather, "getWeatherUseCase", "application", "/weather: checks that the city is given, replies with local time, condition, temperature, feels-like, wind and humidity")
+  Component(convert, "convertCurrencyUseCase", "application", "/convert: validates the amount and two currency codes, replies with the result, the rate and its date")
+  Component(getDuck, "getDuckPhotoUseCase", "application", "/duck: sends a random duck photo with a caption")
 
-  Component(telegramClient, "telegramApiClient", "adapters", "getUpdates, sendMessage, sendPhoto, setWebhook")
-  Component(weatherClient, "weatherApiClient", "adapters", "getCurrentWeather(city, language)")
-  Component(frankfurterClient, "frankfurterApiClient", "adapters", "getRate(base, quote)")
+  Component(telegramClient, "telegramApiClient", "adapters", "getUpdates, sendMessage, sendPhoto (with a caption), setWebhook; can send a reply to a given message")
+  Component(weatherClient, "weatherApiClient", "adapters", "getCurrentWeather(city, language): place, local time and current conditions")
+  Component(frankfurterClient, "frankfurterApiClient", "adapters", "getRate(base, quote): the rate and its date")
   Component(duckClient, "duckApiClient", "adapters", "getRandomPhotoUrl()")
 }
 

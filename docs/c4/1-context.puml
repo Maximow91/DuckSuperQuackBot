@@ -3,9 +3,9 @@
 
 title DuckSuperQuackBot: System Context
 
-Person(user, "Telegram user", "Sends commands to the bot in the messenger")
+Person(user, "Telegram user", "Sends commands and other messages to the bot, may edit them")
 
-System(bot, "DuckSuperQuackBot", "Answers commands: weather, conversion to USD, duck photos")
+System(bot, "DuckSuperQuackBot", "Converts currencies, shows the weather, sends duck photos; answers any other message with the list of commands")
 
 System_Ext(telegram, "Telegram", "Messenger and Bot API (api.telegram.org)")
 System_Ext(cloudflare, "Cloudflare Quick Tunnel", "Public HTTPS address *.trycloudflare.com for the local server")
@@ -16,9 +16,9 @@ System_Ext(ducks, "random-d.uk", "Random duck photos, no key")
 Rel(user, telegram, "Sends a command, receives the reply", "Telegram client")
 Rel(telegram, cloudflare, "Delivers the update", "HTTPS POST /telegram/webhook")
 Rel(cloudflare, bot, "Forwards the request", "tunnel")
-Rel(bot, telegram, "Registers the webhook, sends messages and photos", "HTTPS, Bot API")
+Rel(bot, telegram, "Registers the webhook, sends messages and captioned photos", "HTTPS, Bot API")
 Rel(bot, weather, "Gets the current weather", "HTTPS, JSON")
-Rel(bot, frankfurter, "Gets the rate to USD", "HTTPS, JSON")
+Rel(bot, frankfurter, "Gets the rate between two currencies and its date", "HTTPS, JSON")
 Rel(bot, ducks, "Gets a photo URL", "HTTPS, JSON")
 Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
 

@@ -1,4 +1,4 @@
-@startuml UC_StartGreeting
+@startuml UC_Start
 ' Источник: docs/specs/01-currency-exchange.md — FR-1, FR-1.4, FR-2, FR-2.1, AC-1; docs/specs/02-weather.md — FR-3, AC-7; docs/specs/03-duck.md — FR-3, AC-6
 title Сценарий — Знакомство с ботом (/start)
 actor "Пользователь" as user
