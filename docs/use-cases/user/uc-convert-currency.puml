@@ -1,5 +1,5 @@
 @startuml UC_ConvertCurrency
-' Источник: docs/specs/01-currency-exchange.md — FR-1, FR-3, FR-3.1…FR-3.3, NFR-1, NFR-3, AC-5…AC-9; docs/specs/02-weather.md — NFR-1, AC-9
+' Источник: docs/specs/01-currency-exchange.md — FR-1, FR-1.4, FR-3, FR-3.1…FR-3.3, NFR-1, NFR-3, AC-5…AC-9, AC-12; docs/specs/02-weather.md — NFR-1, AC-9
 title Сценарий — Пересчёт суммы из одной валюты в другую (/convert)
 actor "Пользователь" as user
 participant "Бот" as bot
@@ -33,5 +33,7 @@ note right of bot
     Регистр команды, имя бота в группах
     и лишние пробелы не влияют на результат.
     Ответ — не дольше нескольких секунд.
+    Исправленное сообщение — как новое,
+    ответ приходит реплаем на него.
 end note
 @enduml

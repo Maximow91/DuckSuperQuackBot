@@ -1,5 +1,5 @@
 @startuml UC_UnrecognizedMessage
-' Источник: docs/specs/01-currency-exchange.md — FR-1, FR-1.5, FR-4, FR-4.1, AC-2…AC-4, AC-11; docs/specs/02-weather.md — FR-1, FR-4, FR-4.1, AC-8; docs/specs/03-duck.md — FR-4, AC-7
+' Источник: docs/specs/01-currency-exchange.md — FR-1, FR-1.4, FR-1.5, FR-4, FR-4.1, AC-2…AC-4, AC-11; docs/specs/02-weather.md — FR-1, FR-4, FR-4.1, AC-8; docs/specs/03-duck.md — FR-4, AC-7
 title Сценарий — Сообщение, которое не является известной командой
 actor "Пользователь" as user
 participant "Бот" as bot
@@ -15,5 +15,7 @@ note right of bot
     Старый эхо-ответ «🐒 I repeat after you»
     и задержка 5 секунд удалены:
     ответ приходит практически мгновенно.
+    Исправленное сообщение — как новое,
+    ответ приходит реплаем на него.
 end note
 @enduml

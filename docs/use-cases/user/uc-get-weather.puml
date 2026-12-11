@@ -1,5 +1,5 @@
 @startuml UC_GetWeather
-' Источник: docs/specs/02-weather.md — FR-1, FR-2, FR-2.1, FR-2.2, NFR-2…NFR-4, AC-1…AC-6
+' Источник: docs/specs/02-weather.md — FR-1, FR-2, FR-2.1, FR-2.2, NFR-2…NFR-4, AC-1…AC-6; docs/specs/01-currency-exchange.md — FR-1.4
 title Сценарий — Текущая погода в городе (/weather)
 actor "Пользователь" as user
 participant "Бот" as bot
@@ -31,5 +31,7 @@ note right of bot
     Регистр команды и имя бота в группах
     не влияют на результат (/Weather@bot).
     Ответ — не дольше нескольких секунд.
+    Исправленное сообщение — как новое,
+    ответ приходит реплаем на него.
 end note
 @enduml

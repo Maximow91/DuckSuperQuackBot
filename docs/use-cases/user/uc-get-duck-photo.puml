@@ -1,5 +1,5 @@
 @startuml UC_GetDuckPhoto
-' Источник: docs/specs/03-duck.md — FR-1, FR-2, FR-2.1…FR-2.4, NFR-2, NFR-3, AC-1…AC-5
+' Источник: docs/specs/03-duck.md — FR-1, FR-2, FR-2.1…FR-2.4, NFR-2, NFR-3, AC-1…AC-5; docs/specs/01-currency-exchange.md — FR-1.4
 title Сценарий — Случайное фото утки (/duck)
 actor "Пользователь" as user
 participant "Бот" as bot
@@ -22,5 +22,7 @@ note right of bot
     Регистр команды и имя бота в группах
     не влияют на результат (/Duck@bot).
     Ответ — не дольше нескольких секунд.
+    Исправленное сообщение — как новое,
+    ответ приходит реплаем на него.
 end note
 @enduml
