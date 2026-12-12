@@ -95,14 +95,14 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Работа с внешними API данных
 
-- `weatherApiClient.getCurrentWeather(city, language)` — `GET https://api.weatherapi.com/v1/current.json` с параметрами `key`, `q`, `lang`. Возвращает `{ city, country, temperature, condition }`. «Город не найден» — `400` с `error.code` `1006` (`notFoundCode`), любой другой `400` — исключение.
+- `weatherApiClient.getCurrentWeather(city, language)` — `GET https://api.weatherapi.com/v1/current.json` с параметрами `key`, `q`, `lang`. Возвращает `{ city, country, localTime, condition, temperature, feelsLike, windKph, humidity }`. «Город не найден» — `400` с `error.code` `1006` (`notFoundCode`), любой другой `400` — исключение.
 - `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает `{ rate, date }`. Суммы API не пересчитывает, умножает use case.
 - `duckApiClient.getRandomPhotoUrl()` — `GET https://random-d.uk/api/v2/random?type=jpg`, без ключа. Возвращает адрес картинки (`url`), `null` не бывает.
 - Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (у Frankfurter `404` и `422`, у WeatherAPI код `1006`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
 - Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же.
 - Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: `maxAmount`, `resultDigits`, `formatHint`, `language` и `maxCityLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `maxAmount`, `resultDigits`, `language`, `maxCityLength` и `formatHint` (у `/convert` и `/weather` свой) — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
 ## Вебхук
 

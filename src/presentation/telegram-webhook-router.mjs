@@ -28,7 +28,7 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   const text = message.text.trim();
   const [firstWord] = text.split(/\s+/);
   const command = firstWord.split("@")[0].toLowerCase();
-  const argument = text.slice(firstWord.length).trim();
+  const argument = text.slice(firstWord.length).trim().replace(/\s+/g, " ");
 
   switch (command) {
     case "/start":

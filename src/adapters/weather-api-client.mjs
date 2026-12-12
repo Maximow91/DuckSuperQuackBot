@@ -28,8 +28,12 @@ export const weatherApiClient = {
     return {
       city: location.name,
       country: location.country,
-      temperature: current.temp_c,
+      localTime: location.localtime,
       condition: current.condition.text,
+      temperature: current.temp_c,
+      feelsLike: current.feelslike_c,
+      windKph: current.wind_kph,
+      humidity: current.humidity,
     };
   },
 };
