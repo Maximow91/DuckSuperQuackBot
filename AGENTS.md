@@ -15,7 +15,7 @@ DuckSuperQuackBot/
     │   ├── http-app.mjs                       httpApp: Hono-приложение, подключает роутеры, 404
     │   └── telegram-webhook-router.mjs        telegramWebhookRouter: POST /webhook
     ├── application/
-    │   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
+    │   ├── start-use-case.mjs                 startUseCase: execute({ chatId, firstName })
     │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
     │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, fromCurrency, toCurrency })
     │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
@@ -59,12 +59,13 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 **Application** — логика бота (сценарий):
 - решает, что ответить: текст ответа на русском и подсказку, если аргумента нет;
 - получает простые данные (`{ chatId }`, `{ chatId, city }`, `{ chatId, amount, currency }`), а не сырой апдейт Telegram;
-- один сценарий — один use case; список команд есть только в тексте `startUseCase`, новую команду добавляем туда;
+- один сценарий — один use case; новую команду добавляем в два места: пример в приветствие `startUseCase` и строку в список команд `unknownCommandUseCase` (`/start` в этот список не входит);
 - не знает про HTTP, Hono, `fetch`, формат Telegram и расписание.
 
 **Presentation** — как к нам стучатся снаружи:
 - Hono-приложение, роутеры, маршруты, коды ответов, адреса и порты;
 - роутер проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case; аргумент `/convert` делит на сумму (первое слово), исходную валюту (второе) и целевую валюту (остальное: лишние слова не пройдут проверку кода валюты);
+- для `/start` роутер передаёт имя отправителя (`from.first_name`); если сообщение отправлено от имени группы или канала (есть `sender_chat`), имя не передаёт;
 - неизвестная команда и обычный текст идут в `unknownCommandUseCase`;
 - вызывает только use case.
 

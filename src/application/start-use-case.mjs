@@ -1,15 +1,14 @@
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 
 export const startUseCase = {
-  async execute({ chatId }) {
+  async execute({ chatId, firstName }) {
+    const greeting = firstName ? `👋 Привет, ${firstName}!` : "👋 Привет!";
     const text = [
-      "🦆 Привет! Я DuckSuperQuackBot.",
-      "",
-      "Вот что я умею:",
-      "/start - показать это сообщение",
-      "/weather <город> - погода сейчас, например: /weather Минск",
-      "/convert <сумма> <валюта> - переведу в доллары, например: /convert 100 EUR",
-      "/duck - пришлю случайную утку",
+      `${greeting} Я умею конвертировать валюты, показывать погоду и присылать уток.`,
+      "Попробуй, например:",
+      "/convert 100 USD EUR",
+      "/weather Минск",
+      "/duck",
     ].join("\n");
 
     await telegramApiClient.sendMessage(chatId, text);

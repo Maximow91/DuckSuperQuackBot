@@ -31,9 +31,11 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   const argument = text.slice(firstWord.length).trim().replace(/\s+/g, " ");
 
   switch (command) {
-    case "/start":
-      await startUseCase.execute({ chatId });
+    case "/start": {
+      const firstName = message.sender_chat ? undefined : message.from?.first_name;
+      await startUseCase.execute({ chatId, firstName });
       break;
+    }
     case "/weather":
       await getWeatherUseCase.execute({ chatId, city: argument });
       break;

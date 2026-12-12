@@ -12,7 +12,7 @@ answers:
   - по каким критериям приёмки проверяется доработка «утки»
 related: [docs/specs/01-currency-exchange.md, docs/specs/02-weather.md]
 source_files: [src/application/get-duck-photo-use-case.mjs, src/adapters/duck-api-client.mjs]
-last_reviewed: 2026-12-10
+last_reviewed: 2026-12-12
 ---
 # ТЗ: Telegram-бот — случайная утка
 
@@ -98,7 +98,7 @@ last_reviewed: 2026-12-10
 /duck
 ```
 
-Без имени в профиле — так же, но `👋 Привет! …` (см. [ТЗ «Конвертация валют», FR-2.1](01-currency-exchange.md)).
+Без имени — так же, но `👋 Привет! …` (см. [ТЗ «Конвертация валют», FR-2.1](01-currency-exchange.md)).
 
 ### FR-4. Ответ по умолчанию (изменение)
 
