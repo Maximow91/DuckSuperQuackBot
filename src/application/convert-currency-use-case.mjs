@@ -2,57 +2,72 @@ import { frankfurterApiClient } from "../adapters/frankfurter-api-client.mjs";
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 
 export const convertCurrencyUseCase = {
-  targetCurrency: "USD",
   maxAmount: 1_000_000_000_000,
+  resultDigits: 4,
+  formatHint: "Формат: /convert <сумма> <из валюты> <в валюту>\nНапример: /convert 100 USD EUR",
 
-  async execute({ chatId, amount, currency }) {
-    const text = await convertCurrencyUseCase.getReply({ amount, currency });
+  async execute({ chatId, amount, fromCurrency, toCurrency }) {
+    const text = await convertCurrencyUseCase.getReply({ amount, fromCurrency, toCurrency });
     await telegramApiClient.sendMessage(chatId, text);
   },
 
-  async getReply({ amount, currency }) {
-    const { targetCurrency, maxAmount } = convertCurrencyUseCase;
+  async getReply({ amount, fromCurrency, toCurrency }) {
+    const { maxAmount, formatHint } = convertCurrencyUseCase;
+    const notUnderstood = `🤔 Не понял запрос.\n${formatHint}`;
+    const currencyPattern = /^[a-z]{3}$/i;
 
-    if (!amount || !currency) {
-      return "Напиши так: /convert 100 EUR";
-    }
-
-    if (!/^-?\d+([.,]\d+)?$/.test(amount)) {
-      return "Сумма должна быть числом, например: /convert 100 EUR";
+    if (
+      !/^\d+([.,]\d+)?$/.test(amount ?? "") ||
+      !currencyPattern.test(fromCurrency ?? "") ||
+      !currencyPattern.test(toCurrency ?? "")
+    ) {
+      return notUnderstood;
     }
 
     const normalizedAmount = amount.replace(",", ".");
     const value = Number(normalizedAmount);
 
-    if (value <= 0) {
-      return "Сумма должна быть больше нуля";
+    if (value === 0) {
+      return notUnderstood;
     }
 
     if (value > maxAmount) {
       return "Слишком большая сумма";
     }
 
-    if (!/^[a-z]{3}$/i.test(currency)) {
-      return "Код валюты это три латинские буквы, а сумма пишется без пробелов.\nНапример: /convert 1000 EUR";
-    }
-
-    const base = currency.toUpperCase();
-    let rate;
+    const base = fromCurrency.toUpperCase();
+    const quote = toCurrency.toUpperCase();
+    let exchange;
 
     try {
-      rate = await frankfurterApiClient.getRate(base, targetCurrency);
+      exchange = await frankfurterApiClient.getRate(base, quote);
     } catch (error) {
       console.error("getRate:", error.message);
-      return "Сервис курсов сейчас недоступен, попробуй позже";
+      return "⚠️ Сервис курсов сейчас недоступен, попробуй позже.";
     }
 
-    if (rate === null) {
-      return `Не знаю валюту ${base}. Проверь код`;
+    if (exchange === null) {
+      const currencies = base === quote ? base : `${base} или ${quote}`;
+      return `❌ Не знаю такую валюту (${currencies}).\n${formatHint}`;
     }
 
-    const result = value * rate;
-    const formattedResult = result.toFixed(result < 0.01 ? 8 : 2);
+    const { formatExact, formatResult } = convertCurrencyUseCase;
+    const result = value * exchange.rate;
 
-    return `${normalizedAmount} ${base} = ${formattedResult} ${targetCurrency}`;
+    return [
+      `💱 ${formatExact(normalizedAmount)} ${base} = ${formatResult(result)} ${quote}`,
+      `Курс на ${exchange.date}: 1 ${base} = ${formatExact(exchange.rate)} ${quote}`,
+    ].join("\n");
+  },
+
+  formatExact(value) {
+    return new Intl.NumberFormat("en-US", { maximumFractionDigits: 20 }).format(value);
+  },
+
+  formatResult(value) {
+    const { resultDigits } = convertCurrencyUseCase;
+    const isTiny = value > 0 && value < 10 ** -resultDigits;
+    const options = isTiny ? { maximumSignificantDigits: resultDigits } : { maximumFractionDigits: resultDigits };
+    return new Intl.NumberFormat("en-US", options).format(value);
   },
 };

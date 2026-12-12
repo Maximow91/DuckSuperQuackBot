@@ -38,8 +38,8 @@ telegramWebhookRouter.post("/webhook", async (c) => {
       await getWeatherUseCase.execute({ chatId, city: argument });
       break;
     case "/convert": {
-      const [amount, ...rest] = argument.split(/\s+/);
-      await convertCurrencyUseCase.execute({ chatId, amount, currency: rest.join(" ") });
+      const [amount, fromCurrency, ...rest] = argument.split(/\s+/);
+      await convertCurrencyUseCase.execute({ chatId, amount, fromCurrency, toCurrency: rest.join(" ") });
       break;
     }
     case "/duck":

@@ -17,7 +17,7 @@ DuckSuperQuackBot/
     ├── application/
     │   ├── start-use-case.mjs                 startUseCase: execute({ chatId })
     │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
-    │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, currency })
+    │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, fromCurrency, toCurrency })
     │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
     │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
     └── adapters/
@@ -64,7 +64,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 **Presentation** — как к нам стучатся снаружи:
 - Hono-приложение, роутеры, маршруты, коды ответов, адреса и порты;
-- роутер проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case; аргумент `/convert` делит на сумму (первое слово) и валюту (остальное);
+- роутер проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case; аргумент `/convert` делит на сумму (первое слово), исходную валюту (второе) и целевую валюту (остальное: лишние слова не пройдут проверку кода валюты);
 - неизвестная команда и обычный текст идут в `unknownCommandUseCase`;
 - вызывает только use case.
 
@@ -96,13 +96,13 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 ## Работа с внешними API данных
 
 - `weatherApiClient.getCurrentWeather(city, language)` — `GET https://api.weatherapi.com/v1/current.json` с параметрами `key`, `q`, `lang`. Возвращает `{ city, country, temperature, condition }`. «Город не найден» — `400` с `error.code` `1006` (`notFoundCode`), любой другой `400` — исключение.
-- `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает число `rate`. Суммы API не пересчитывает, умножает use case.
+- `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает `{ rate, date }`. Суммы API не пересчитывает, умножает use case.
 - `duckApiClient.getRandomPhotoUrl()` — `GET https://random-d.uk/api/v2/random?type=jpg`, без ключа. Возвращает адрес картинки (`url`), `null` не бывает.
 - Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (у Frankfurter `404` и `422`, у WeatherAPI код `1006`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
 - Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же.
 - Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: `targetCurrency`, `maxAmount`, `language` и `maxCityLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `maxAmount`, `resultDigits`, `formatHint`, `language` и `maxCityLength` — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
 ## Вебхук
 

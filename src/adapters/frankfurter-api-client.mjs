@@ -15,7 +15,7 @@ export const frankfurterApiClient = {
       throw new Error(`Frankfurter: status ${response.status}`);
     }
 
-    const data = await response.json();
-    return data.rate;
+    const { rate, date } = await response.json();
+    return { rate, date };
   },
 };
