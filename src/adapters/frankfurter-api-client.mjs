@@ -3,7 +3,7 @@ export const frankfurterApiClient = {
   timeoutMs: 5000,
 
   async getRate(base, quote) {
-    const response = await fetch(`${this.baseUrl}/rate/${base}/${quote}`, {
+    const response = await fetch(`${this.baseUrl}/rate/${encodeURIComponent(base)}/${encodeURIComponent(quote)}`, {
       signal: AbortSignal.timeout(this.timeoutMs),
     });
 

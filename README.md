@@ -55,15 +55,15 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 
 ## Архитектура
 
-Код лежит в `src/`. Три слоя, зависимости идут только сверху вниз: `presentation → application → adapters`.
+Код лежит в `src/`. Три слоя, зависимости идут сверху вниз: `presentation → application → adapters`. Единственное временное исключение: use case импортирует свой presenter из presentation, чтобы получить текст ответа. Исключение уйдёт с введением инверсии зависимостей.
 
-- `presentation/` принимает вебхук, разбирает команду и выбирает use case;
-- `application/` проверяет ввод, выполняет сценарий и готовит текст ответа;
+- `presentation/` принимает вебхук, разбирает команду и аргументы в значения нужных типов и выбирает use case; presenter'ы формируют тексты ответов;
+- `application/` проверяет бизнес-правила, выполняет сценарий и отправляет ответ, текст берёт у своего presenter'а;
 - `adapters/` ходит во внешние API.
 
 C4-диаграммы, исходники PlantUML лежат в [docs/c4](docs/c4):
 
 - [Context](docs/c4/context.png)
 - [Container](docs/c4/container.png)
-- [Component](docs/c4/component.png)
+- Component: [обзор](docs/c4/component.png) и срезы по сценариям — [/convert](docs/c4/component-convert.png), [/weather](docs/c4/component-weather.png), [/duck](docs/c4/component-duck.png), [/start и ответ по умолчанию](docs/c4/component-simple-replies.png)
 - [Deployment](docs/c4/deployment.png)

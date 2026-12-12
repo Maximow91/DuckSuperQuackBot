@@ -1,10 +1,10 @@
 import { telegramApiClient } from "../adapters/telegram-api-client.mjs";
 import { weatherApiClient } from "../adapters/weather-api-client.mjs";
+import { getWeatherPresenter } from "../presentation/get-weather-presenter.mjs";
 
 export const getWeatherUseCase = {
   language: "ru",
   maxCityLength: 100,
-  formatHint: "Формат: /weather <город>\nНапример: /weather Минск",
 
   async execute({ chatId, city }) {
     const text = await getWeatherUseCase.getReply({ city });
@@ -12,14 +12,14 @@ export const getWeatherUseCase = {
   },
 
   async getReply({ city }) {
-    const { language, maxCityLength, formatHint } = getWeatherUseCase;
+    const { language, maxCityLength } = getWeatherUseCase;
 
     if (!city) {
-      return `🤔 Не указан город.\n${formatHint}`;
+      return getWeatherPresenter.cityMissing();
     }
 
     if (city.length > maxCityLength) {
-      return `🤔 Слишком длинное название города.\n${formatHint}`;
+      return getWeatherPresenter.cityTooLong();
     }
 
     let weather;
@@ -28,17 +28,13 @@ export const getWeatherUseCase = {
       weather = await weatherApiClient.getCurrentWeather(city, language);
     } catch (error) {
       console.error("getCurrentWeather:", error.message);
-      return "⚠️ Сервис погоды сейчас недоступен, попробуй позже.";
+      return getWeatherPresenter.unavailable();
     }
 
     if (weather === null) {
-      return `❌ Не нашёл город «${city}».\n${formatHint}`;
+      return getWeatherPresenter.cityNotFound(city);
     }
 
-    return [
-      `🌤 ${weather.city}, ${weather.country} (${weather.localTime})`,
-      `${weather.condition}, ${weather.temperature}°C (ощущается как ${weather.feelsLike}°C)`,
-      `Ветер ${weather.windKph} км/ч, влажность ${weather.humidity}%`,
-    ].join("\n");
+    return getWeatherPresenter.currentWeather(weather);
   },
 };

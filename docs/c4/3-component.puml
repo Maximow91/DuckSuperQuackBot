@@ -1,36 +1,29 @@
 @startuml component
 !include <C4/C4_Component>
 
-title DuckSuperQuackBot: Components (HTTP application)
+title DuckSuperQuackBot: Components, overview (HTTP application)
 
 skinparam nodesep 60
-skinparam ranksep 90
+skinparam ranksep 80
 
 Container(tunnel, "cloudflared", "Cloudflare Tunnel agent", "Forwards requests to localhost:3002")
+ContainerDb(secrets, "token.mjs", "ES module, not in git", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
+System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 
 Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
   Component(index, "index.mjs", "Entry point", "serve on PORT (3002 by default), then setWebhook(webhookUrl)")
 
   Component(httpApp, "httpApp", "presentation, Hono", "Mounts routers with route('/telegram'), unknown path: 404 Not Found")
-  Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "POST /webhook: checks the secret (otherwise 401), handles edited messages like new ones (reply to the edited one), splits the text into a command and an argument, picks a use case")
+  Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "POST /webhook: checks the secret (otherwise 401), handles edited messages like new ones (reply to the edited one), splits the text into a command and an argument, parses the argument into typed values (null if missing or unparsable), picks a use case")
 
-  Component(start, "startUseCase", "application", "/start: greeting by the first name with examples of /convert, /weather and /duck")
-  Component(unknown, "unknownCommandUseCase", "application", "Other text, unknown commands, messages without text: the list of commands without /start")
-  Component(getWeather, "getWeatherUseCase", "application", "/weather: checks that the city is given, replies with local time, condition, temperature, feels-like, wind and humidity")
-  Component(convert, "convertCurrencyUseCase", "application", "/convert: validates the amount and two currency codes, replies with the result, the rate and its date")
-  Component(getDuck, "getDuckPhotoUseCase", "application", "/duck: sends a random duck photo with a caption")
+  Component(start, "startUseCase", "application", "Scenario /start: greeting. See component-simple-replies")
+  Component(unknown, "unknownCommandUseCase", "application", "Default reply with the list of commands. See component-simple-replies")
+  Component(getWeather, "getWeatherUseCase", "application", "Scenario /weather: current weather. See component-weather")
+  Component(convert, "convertCurrencyUseCase", "application", "Scenario /convert: currency conversion. See component-convert")
+  Component(getDuck, "getDuckPhotoUseCase", "application", "Scenario /duck: random duck photo. See component-duck")
 
   Component(telegramClient, "telegramApiClient", "adapters", "getUpdates, sendMessage, sendPhoto (with a caption), setWebhook; can send a reply to a given message")
-  Component(weatherClient, "weatherApiClient", "adapters", "getCurrentWeather(city, language): place, local time and current conditions")
-  Component(frankfurterClient, "frankfurterApiClient", "adapters", "getRate(base, quote): the rate and its date")
-  Component(duckClient, "duckApiClient", "adapters", "getRandomPhotoUrl()")
 }
-
-ContainerDb(secrets, "token.mjs", "ES module, not in git", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
-System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
-System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
-System_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev")
-System_Ext(ducks, "random-d.uk", "random-d.uk/api/v2")
 
 Rel_D(tunnel, httpApp, "POST /telegram/webhook", "HTTP")
 Rel_R(index, httpApp, "serve({ fetch: httpApp.fetch })")
@@ -38,7 +31,7 @@ Rel_D(index, telegramClient, "setWebhook(webhookUrl)")
 Rel_D(httpApp, router, "route('/telegram')")
 
 Rel_D(router, start, "/start")
-Rel_D(router, unknown, "default")
+Rel_D(router, unknown, "anything else")
 Rel_D(router, getWeather, "/weather")
 Rel_D(router, convert, "/convert")
 Rel_D(router, getDuck, "/duck")
@@ -48,18 +41,10 @@ Rel_D(unknown, telegramClient, "sendMessage")
 Rel_D(getWeather, telegramClient, "sendMessage")
 Rel_D(convert, telegramClient, "sendMessage")
 Rel_D(getDuck, telegramClient, "sendPhoto, sendMessage")
-Rel_D(getWeather, weatherClient, "getCurrentWeather")
-Rel_D(convert, frankfurterClient, "getRate")
-Rel_D(getDuck, duckClient, "getRandomPhotoUrl")
 
 Rel_D(telegramClient, telegram, "Bot API", "HTTPS, JSON")
-Rel_D(weatherClient, weather, "GET /v1/current.json", "HTTPS, JSON")
-Rel_D(frankfurterClient, frankfurter, "GET /v2/rate", "HTTPS, JSON")
-Rel_D(duckClient, ducks, "GET /random", "HTTPS, JSON")
-
-Rel_D(router, secrets, "WEBHOOK_SECRET", "import")
-Rel_D(telegramClient, secrets, "TELEGRAM_TOKEN, WEBHOOK_SECRET", "import")
-Rel_D(weatherClient, secrets, "WEATHER_API_KEY", "import")
+Rel(router, secrets, "WEBHOOK_SECRET", "import")
+Rel(telegramClient, secrets, "TELEGRAM_TOKEN, WEBHOOK_SECRET", "import")
 
 SHOW_LEGEND()
 @enduml

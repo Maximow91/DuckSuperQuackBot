@@ -25,25 +25,18 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   }
 
   const chatId = message.chat.id;
-  const text = message.text.trim();
-  const [firstWord] = text.split(/\s+/);
-  const command = firstWord.split("@")[0].toLowerCase();
-  const argument = text.slice(firstWord.length).trim().replace(/\s+/g, " ");
+  const { command, argument } = parseCommand(message.text);
 
   switch (command) {
-    case "/start": {
-      const firstName = message.sender_chat ? undefined : message.from?.first_name;
-      await startUseCase.execute({ chatId, firstName });
+    case "/start":
+      await startUseCase.execute({ chatId, firstName: parseFirstName(message) });
       break;
-    }
     case "/weather":
-      await getWeatherUseCase.execute({ chatId, city: argument });
+      await getWeatherUseCase.execute({ chatId, city: parseCity(argument) });
       break;
-    case "/convert": {
-      const [amount, fromCurrency, ...rest] = argument.split(/\s+/);
-      await convertCurrencyUseCase.execute({ chatId, amount, fromCurrency, toCurrency: rest.join(" ") });
+    case "/convert":
+      await convertCurrencyUseCase.execute({ chatId, ...parseConvertArgument(argument) });
       break;
-    }
     case "/duck":
       await getDuckPhotoUseCase.execute({ chatId });
       break;
@@ -53,3 +46,42 @@ telegramWebhookRouter.post("/webhook", async (c) => {
 
   return c.json({});
 });
+
+// Делит текст на команду (без @имя_бота, в нижнем регистре) и аргумент с одиночными пробелами.
+function parseCommand(text) {
+  const trimmed = text.trim();
+  const [firstWord] = trimmed.split(/\s+/);
+  const command = firstWord.split("@")[0].toLowerCase();
+  const argument = trimmed.slice(firstWord.length).trim().replace(/\s+/g, " ");
+  return { command, argument };
+}
+
+// Имя отправителя; null, если пишет группа или канал (sender_chat) или имени нет.
+function parseFirstName(message) {
+  return message.sender_chat ? null : (message.from?.first_name ?? null);
+}
+
+// Город из аргумента /weather; null, если аргумента нет.
+function parseCity(argument) {
+  return argument || null;
+}
+
+// Аргумент /convert: сумма, исходная и целевая валюты; лишние слова дают toCurrency: null.
+function parseConvertArgument(argument) {
+  const [amountText, fromText, ...rest] = argument.split(" ");
+  return {
+    amount: parseAmount(amountText),
+    fromCurrency: parseCurrency(fromText),
+    toCurrency: parseCurrency(rest.join(" ")),
+  };
+}
+
+// Сумма числом (12,5 → 12.5, знак разбирается); null, если это не число.
+function parseAmount(text) {
+  return /^-?\d+([.,]\d+)?$/.test(text ?? "") ? Number(text.replace(",", ".")) : null;
+}
+
+// Код валюты из трёх латинских букв в верхнем регистре; иначе null.
+function parseCurrency(text) {
+  return /^[a-z]{3}$/i.test(text ?? "") ? text.toUpperCase() : null;
+}
