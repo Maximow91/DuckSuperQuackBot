@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: duck-super-quack-bot
+    runtime: node
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile
+    startCommand: node src/index.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: 24
+      - key: TELEGRAM_TOKEN
+        sync: false
+      - key: WEBHOOK_SECRET
+        sync: false
+      - key: WEATHER_API_KEY
+        sync: false
+      - key: PUBLIC_URL
+        sync: false
