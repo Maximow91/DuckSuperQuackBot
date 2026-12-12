@@ -1,0 +1,37 @@
+@startuml deployment-production
+!include <C4/C4_Deployment>
+
+title DuckSuperQuackBot: Deployment (production)
+
+Deployment_Node(github, "GitHub", "Git hosting") {
+  Container_Ext(repo, "DuckSuperQuackBot repository", "Git, branch week2", "Source code and render.yaml (Blueprint)")
+}
+
+Deployment_Node(render, "Render", "render.com, free plan") {
+  Container_Ext(lb, "Render HTTPS endpoint", "*.onrender.com", "Terminates TLS and forwards requests to the service")
+  Deployment_Node(service, "Web service duck-super-quack-bot", "Node.js 24, one instance") {
+    Container(app, "HTTP application", "Hono, @hono/node-server", "Listens on port 10000; built with pnpm install --frozen-lockfile")
+  }
+}
+
+Deployment_Node(tg, "Telegram", "Telegram cloud") {
+  Container_Ext(botApi, "Bot API", "api.telegram.org", "Stores the webhook address and the secret, delivers updates")
+}
+
+Deployment_Node(data, "Data services", "Public internet APIs") {
+  Container_Ext(weather, "WeatherAPI.com", "api.weatherapi.com", "Current weather, requires an API key")
+  Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Currency exchange rates, no key")
+  Container_Ext(ducks, "random-d.uk", "random-d.uk/api/v2", "Random duck photos, no key")
+}
+
+Rel(repo, service, "Auto-deploy on push to week2", "build and restart")
+Rel(botApi, lb, "Update", "HTTPS POST /telegram/webhook")
+Rel(lb, app, "Forwards the request", "HTTP, port 10000")
+Rel(app, botApi, "setWebhook, sendMessage, sendPhoto", "HTTPS, JSON")
+Rel(app, weather, "GET /v1/current.json", "HTTPS, JSON")
+Rel(app, frankfurter, "GET /v2/rate/{base}/{quote}", "HTTPS, JSON")
+Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
+Rel(botApi, ducks, "Downloads the photo by URL", "HTTP")
+
+SHOW_LEGEND()
+@enduml

@@ -61,9 +61,12 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 - `application/` проверяет бизнес-правила, выполняет сценарий и отправляет ответ, текст берёт у своего presenter'а;
 - `adapters/` ходит во внешние API.
 
-C4-диаграммы, исходники PlantUML лежат в [docs/c4](docs/c4):
+C4-диаграммы в формате PlantUML лежат в [docs/c4](docs/c4):
 
-- [Context](docs/c4/context.png)
-- [Container](docs/c4/container.png)
-- Component: [обзор](docs/c4/component.png) и срезы по сценариям — [/convert](docs/c4/component-convert.png), [/weather](docs/c4/component-weather.png), [/duck](docs/c4/component-duck.png), [/start и ответ по умолчанию](docs/c4/component-simple-replies.png)
-- [Deployment](docs/c4/deployment.png)
+- [Context](docs/c4/1-context.puml)
+- [Container](docs/c4/2-container.puml)
+- Component: [обзор](docs/c4/3-component.puml) и срезы по сценариям — [/convert](docs/c4/3-component-convert.puml), [/weather](docs/c4/3-component-weather.puml), [/duck](docs/c4/3-component-duck.puml), [/start и ответ по умолчанию](docs/c4/3-component-simple-replies.puml)
+- [Deployment, production (Render)](docs/c4/4-deployment-production.puml)
+- [Deployment, local development (Cloudflare Tunnel)](docs/c4/4-deployment-local.puml)
+
+Картинки в репозитории не храним. Посмотреть диаграмму можно в превью PlantUML в редакторе или отрендерить её локально: `plantuml -tpng docs/c4/*.puml`.

@@ -144,10 +144,12 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Диаграммы
 
-- C4-диаграммы лежат в `docs/c4/` в формате PlantUML: context, container, component, deployment. Рядом с исходниками лежат отрендеренные PNG.
-- Component-диаграмма разделена по сценариям: `3-component.puml` — обзор (вход, роутер, use case'ы, `telegramApiClient`, секреты; без presenter'ов, клиентов данных и их внешних сервисов), срезы `3-component-convert.puml`, `3-component-weather.puml`, `3-component-duck.puml`, `3-component-simple-replies.puml` (`/start` и ответ по умолчанию). Имя в `@startuml` — `component`, `component-convert` и т. д., картинки `component*.png`. Новый сценарий — новый срез `3-component-<сценарий>.puml` и ссылка на него в описании use case на обзоре и в `README.md`. Общие компоненты (роутер, `telegramApiClient`) повторяются на срезах, при их изменении правим все файлы.
+- C4-диаграммы лежат в `docs/c4/` в формате PlantUML: context, container, component, deployment. Картинки (PNG, SVG) в репозитории не храним: в `docs/` лежат только `.puml`.
+- Context, container и component показывают продакшн-схему: Telegram доставляет вебхук приложению напрямую. Deployment разделена на две: `4-deployment-production.puml` — Render (сборка из GitHub при push), `4-deployment-local.puml` — MacBook и Cloudflare Quick Tunnel для разработки. Имена в `@startuml` — `deployment-production` и `deployment-local`.
+- Переменные окружения и файлы с секретами на диаграммах не показываем: ни контейнером, ни компонентом, ни стрелкой.
+- Component-диаграмма разделена по сценариям: `3-component.puml` — обзор (вход, роутер, use case'ы, `telegramApiClient`; без presenter'ов, клиентов данных и их внешних сервисов), срезы `3-component-convert.puml`, `3-component-weather.puml`, `3-component-duck.puml`, `3-component-simple-replies.puml` (`/start` и ответ по умолчанию). Имя в `@startuml` — `component`, `component-convert` и т. д. Новый сценарий — новый срез `3-component-<сценарий>.puml` и ссылка на него в описании use case на обзоре и в `README.md`. Общие компоненты (роутер, `telegramApiClient`) повторяются на срезах, при их изменении правим все файлы.
 - **Весь текст в диаграммах — на английском**: заголовки, названия, описания, подписи стрелок.
-- После изменения `.puml` перерисовать картинки: `plantuml -tpng docs/c4/*.puml`.
+- После изменения `.puml` проверить синтаксис: `plantuml -checkonly docs/c4/*.puml`. Чтобы посмотреть на картинку, рендерить во временную папку по абсолютному пути (`plantuml -tpng -o /абсолютный/путь docs/c4/*.puml`), а не в `docs/c4/`: относительный путь в `-o` PlantUML считает от папки с `.puml`.
 
 ## Проверка
 

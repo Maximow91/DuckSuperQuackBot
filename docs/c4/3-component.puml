@@ -6,12 +6,10 @@ title DuckSuperQuackBot: Components, overview (HTTP application)
 skinparam nodesep 60
 skinparam ranksep 80
 
-Container(tunnel, "cloudflared", "Cloudflare Tunnel agent", "Forwards requests to localhost:3002")
-ContainerDb(secrets, "token.mjs", "ES module, not in git", "TELEGRAM_TOKEN, WEBHOOK_SECRET, WEATHER_API_KEY")
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 
-Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
-  Component(index, "index.mjs", "Entry point", "serve on PORT (3002 by default), then setWebhook(webhookUrl)")
+Container_Boundary(app, "HTTP application (Node.js + Hono)") {
+  Component(index, "index.mjs", "Entry point", "serve on PORT, then setWebhook(public URL + /telegram/webhook); if setWebhook fails, logs the error and keeps serving")
 
   Component(httpApp, "httpApp", "presentation, Hono", "Mounts routers with route('/telegram'), unknown path: 404 Not Found")
   Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "POST /webhook: checks the secret (otherwise 401), handles edited messages like new ones (reply to the edited one), splits the text into a command and an argument, parses the argument into typed values (null if missing or unparsable), picks a use case")
@@ -25,7 +23,7 @@ Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
   Component(telegramClient, "telegramApiClient", "adapters", "getUpdates, sendMessage, sendPhoto (with a caption), setWebhook; can send a reply to a given message")
 }
 
-Rel_D(tunnel, httpApp, "POST /telegram/webhook", "HTTP")
+Rel_D(telegram, httpApp, "POST /telegram/webhook", "HTTPS")
 Rel_R(index, httpApp, "serve({ fetch: httpApp.fetch })")
 Rel_D(index, telegramClient, "setWebhook(webhookUrl)")
 Rel_D(httpApp, router, "route('/telegram')")
@@ -43,8 +41,6 @@ Rel_D(convert, telegramClient, "sendMessage")
 Rel_D(getDuck, telegramClient, "sendPhoto, sendMessage")
 
 Rel_D(telegramClient, telegram, "Bot API", "HTTPS, JSON")
-Rel(router, secrets, "WEBHOOK_SECRET", "import")
-Rel(telegramClient, secrets, "TELEGRAM_TOKEN, WEBHOOK_SECRET", "import")
 
 SHOW_LEGEND()
 @enduml

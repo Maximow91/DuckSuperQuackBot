@@ -8,9 +8,8 @@ skinparam ranksep 70
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
 System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
-ContainerDb(secrets, "token.mjs", "ES module, not in git", "WEATHER_API_KEY")
 
-Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
+Container_Boundary(app, "HTTP application (Node.js + Hono)") {
   Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "On /weather passes the rest of the text as { city }, null if empty; replyToMessageId is the id of an edited message, null for a new one")
   Component(presenter, "getWeatherPresenter", "presentation, presenter", "currentWeather(...), cityMissing(), cityTooLong(), cityNotFound(city), unavailable() → reply text; owns the format hint")
   Component(useCase, "getWeatherUseCase", "application", "execute({ chatId, replyToMessageId, city }): checks the city is given and not too long, gets the weather in Russian, sends the reply chosen by the outcome")
@@ -23,7 +22,6 @@ Rel(useCase, presenter, "currentWeather / cityMissing / cityTooLong / cityNotFou
 Rel(useCase, weatherClient, "getCurrentWeather(city, language)")
 Rel(useCase, telegramClient, "sendMessage")
 Rel(weatherClient, weather, "GET /v1/current.json", "HTTPS, JSON")
-Rel(weatherClient, secrets, "WEATHER_API_KEY", "import")
 Rel(telegramClient, telegram, "sendMessage", "HTTPS, JSON")
 
 SHOW_LEGEND()
