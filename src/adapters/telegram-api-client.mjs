@@ -2,9 +2,12 @@ import { config } from "../config.mjs";
 
 export const telegramApiClient = {
   baseUrl: `https://api.telegram.org/bot${config.telegramToken}`,
+  timeoutMs: 10000,
 
   async getUpdates(offset) {
-    const response = await fetch(`${this.baseUrl}/getUpdates?offset=${offset}`);
+    const response = await fetch(`${this.baseUrl}/getUpdates?offset=${offset}`, {
+      signal: AbortSignal.timeout(this.timeoutMs),
+    });
     const data = await response.json();
     return data.result;
   },
@@ -13,6 +16,7 @@ export const telegramApiClient = {
     await fetch(`${this.baseUrl}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(this.timeoutMs),
       body: JSON.stringify({ chat_id: chatId, text, reply_parameters: this.replyParameters(replyToMessageId) }),
     });
   },
@@ -21,6 +25,7 @@ export const telegramApiClient = {
     const response = await fetch(`${this.baseUrl}/sendPhoto`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(this.timeoutMs),
       body: JSON.stringify({
         chat_id: chatId,
         photo: photoUrl,
@@ -42,6 +47,7 @@ export const telegramApiClient = {
     const response = await fetch(`${this.baseUrl}/setWebhook`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(this.timeoutMs),
       body: JSON.stringify({ url: webhookUrl, secret_token: config.webhookSecret }),
     });
     return response.json();

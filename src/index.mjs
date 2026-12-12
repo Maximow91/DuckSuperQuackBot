@@ -17,6 +17,11 @@ serve({ fetch: httpApp.fetch, port: PORT }, async (info) => {
   console.log(`Server is running on http://localhost:${info.port}`);
 
   const webhookUrl = config.publicUrl + "/telegram/webhook";
-  const result = await telegramApiClient.setWebhook(webhookUrl);
-  console.log("setWebhook:", result);
+
+  try {
+    const result = await telegramApiClient.setWebhook(webhookUrl);
+    console.log("setWebhook:", result);
+  } catch (error) {
+    console.error(`setWebhook failed: ${error.message}`);
+  }
 });
