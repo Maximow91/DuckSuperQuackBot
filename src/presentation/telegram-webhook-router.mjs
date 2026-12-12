@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { WEBHOOK_SECRET } from "../config.mjs";
+import { config } from "../config.mjs";
 import { startUseCase } from "../application/start-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
@@ -9,7 +9,7 @@ import { unknownCommandUseCase } from "../application/unknown-command-use-case.m
 export const telegramWebhookRouter = new Hono();
 
 telegramWebhookRouter.post("/webhook", async (c) => {
-  if (c.req.header("X-Telegram-Bot-Api-Secret-Token") !== WEBHOOK_SECRET) {
+  if (c.req.header("X-Telegram-Bot-Api-Secret-Token") !== config.webhookSecret) {
     return c.json({ message: "Unauthorized" }, 401);
   }
 

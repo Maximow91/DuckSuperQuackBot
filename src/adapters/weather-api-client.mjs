@@ -1,4 +1,4 @@
-import { WEATHER_API_KEY } from "../config.mjs";
+import { config } from "../config.mjs";
 
 export const weatherApiClient = {
   baseUrl: "https://api.weatherapi.com/v1",
@@ -6,7 +6,7 @@ export const weatherApiClient = {
   notFoundCode: 1006,
 
   async getCurrentWeather(city, language) {
-    const params = new URLSearchParams({ key: WEATHER_API_KEY, q: city, lang: language });
+    const params = new URLSearchParams({ key: config.weatherApiKey, q: city, lang: language });
     const response = await fetch(`${this.baseUrl}/current.json?${params}`, {
       signal: AbortSignal.timeout(this.timeoutMs),
     });

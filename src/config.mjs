@@ -1,3 +1,12 @@
-export const TELEGRAM_TOKEN = process.env.TELEGRAM_TOKEN 
-export const WEBHOOK_SECRET = process.env.WEBHOOK_SECRET
-export const WEATHER_API_KEY = process.env.WEATHER_API_KEY
+export const config = {
+  telegramToken: process.env.TELEGRAM_TOKEN,
+  webhookSecret: process.env.WEBHOOK_SECRET,
+  weatherApiKey: process.env.WEATHER_API_KEY,
+  publicUrl: process.env.PUBLIC_URL,
+
+  findMissing() {
+    return Object.entries(config)
+      .filter(([, value]) => typeof value !== "function" && !String(value ?? "").trim())
+      .map(([field]) => field.replace(/[A-Z]/g, (letter) => `_${letter}`).toUpperCase());
+  },
+};
