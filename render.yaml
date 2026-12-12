@@ -16,3 +16,8 @@ services:
         sync: false
       - key: PUBLIC_URL
         sync: false
+    buildFilter:
+      paths:
+        - src/**
+        - package.json
+        - pnpm-lock.yaml
