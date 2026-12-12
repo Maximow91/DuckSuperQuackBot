@@ -17,11 +17,11 @@ export const telegramApiClient = {
     });
   },
 
-  async sendPhoto(chatId, photoUrl) {
+  async sendPhoto(chatId, photoUrl, caption) {
     const response = await fetch(`${this.baseUrl}/sendPhoto`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ chat_id: chatId, photo: photoUrl }),
+      body: JSON.stringify({ chat_id: chatId, photo: photoUrl, caption }),
     });
 
     if (!response.ok) {

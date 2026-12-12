@@ -102,7 +102,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
 - Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же.
 - Ввод проверяет use case до запроса к API. Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: `maxAmount`, `resultDigits`, `language`, `maxCityLength` и `formatHint` (у `/convert` и `/weather` свой) — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: `maxAmount`, `resultDigits`, `language`, `maxCityLength`, `formatHint` (у `/convert` и `/weather` свой) и `caption` (подпись к утке) — в use case, `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
 ## Вебхук
 
