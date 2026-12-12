@@ -6,9 +6,9 @@ export const getWeatherUseCase = {
   language: "ru",
   maxCityLength: 100,
 
-  async execute({ chatId, city }) {
+  async execute({ chatId, replyToMessageId, city }) {
     const text = await getWeatherUseCase.getReply({ city });
-    await telegramApiClient.sendMessage(chatId, text);
+    await telegramApiClient.sendMessage(chatId, text, replyToMessageId);
   },
 
   async getReply({ city }) {

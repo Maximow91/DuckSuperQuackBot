@@ -11,14 +11,14 @@ System_Ext(weather, "WeatherAPI.com", "api.weatherapi.com")
 ContainerDb(secrets, "token.mjs", "ES module, not in git", "WEATHER_API_KEY")
 
 Container_Boundary(app, "HTTP application (Node.js 20 + Hono)") {
-  Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "On /weather passes the rest of the text as { city }, null if empty")
+  Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "On /weather passes the rest of the text as { city }, null if empty; replyToMessageId is the id of an edited message, null for a new one")
   Component(presenter, "getWeatherPresenter", "presentation, presenter", "currentWeather(...), cityMissing(), cityTooLong(), cityNotFound(city), unavailable() → reply text; owns the format hint")
-  Component(useCase, "getWeatherUseCase", "application", "execute({ chatId, city }): checks the city is given and not too long, gets the weather in Russian, sends the reply chosen by the outcome")
+  Component(useCase, "getWeatherUseCase", "application", "execute({ chatId, replyToMessageId, city }): checks the city is given and not too long, gets the weather in Russian, sends the reply chosen by the outcome")
   Component(weatherClient, "weatherApiClient", "adapters", "getCurrentWeather(city, language) → place, local time and current conditions, null if the city is not found (code 1006)")
-  Component(telegramClient, "telegramApiClient", "adapters", "sendMessage(chatId, text)")
+  Component(telegramClient, "telegramApiClient", "adapters", "sendMessage(chatId, text, replyToMessageId): a reply when replyToMessageId is given")
 }
 
-Rel(router, useCase, "execute({ chatId, city })")
+Rel(router, useCase, "execute({ chatId, replyToMessageId, city })")
 Rel(useCase, presenter, "currentWeather / cityMissing / cityTooLong / cityNotFound / unavailable", "temporary upward import")
 Rel(useCase, weatherClient, "getCurrentWeather(city, language)")
 Rel(useCase, telegramClient, "sendMessage")

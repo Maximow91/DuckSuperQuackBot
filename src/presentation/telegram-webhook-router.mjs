@@ -18,34 +18,40 @@ telegramWebhookRouter.post("/webhook", async (c) => {
 
   if (!message?.text) {
     if (update.message?.chat.type === "private") {
-      await unknownCommandUseCase.execute({ chatId: update.message.chat.id });
+      await unknownCommandUseCase.execute({ chatId: update.message.chat.id, replyToMessageId: null });
     }
 
     return c.json({});
   }
 
   const chatId = message.chat.id;
+  const replyToMessageId = parseReplyToMessageId(update);
   const { command, argument } = parseCommand(message.text);
 
   switch (command) {
     case "/start":
-      await startUseCase.execute({ chatId, firstName: parseFirstName(message) });
+      await startUseCase.execute({ chatId, replyToMessageId, firstName: parseFirstName(message) });
       break;
     case "/weather":
-      await getWeatherUseCase.execute({ chatId, city: parseCity(argument) });
+      await getWeatherUseCase.execute({ chatId, replyToMessageId, city: parseCity(argument) });
       break;
     case "/convert":
-      await convertCurrencyUseCase.execute({ chatId, ...parseConvertArgument(argument) });
+      await convertCurrencyUseCase.execute({ chatId, replyToMessageId, ...parseConvertArgument(argument) });
       break;
     case "/duck":
-      await getDuckPhotoUseCase.execute({ chatId });
+      await getDuckPhotoUseCase.execute({ chatId, replyToMessageId });
       break;
     default:
-      await unknownCommandUseCase.execute({ chatId });
+      await unknownCommandUseCase.execute({ chatId, replyToMessageId });
   }
 
   return c.json({});
 });
+
+// id исправленного сообщения, чтобы ответить на него реплаем; null для нового сообщения.
+function parseReplyToMessageId(update) {
+  return update.message ? null : update.edited_message.message_id;
+}
 
 // Делит текст на команду (без @имя_бота, в нижнем регистре) и аргумент с одиночными пробелами.
 function parseCommand(text) {

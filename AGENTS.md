@@ -20,11 +20,11 @@ DuckSuperQuackBot/
     │   ├── get-duck-photo-presenter.mjs       getDuckPhotoPresenter: caption, unavailable → текст
     │   └── unknown-command-presenter.mjs      unknownCommandPresenter: commandList() → текст
     ├── application/
-    │   ├── start-use-case.mjs                 startUseCase: execute({ chatId, firstName })
-    │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, city })
-    │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, amount, fromCurrency, toCurrency })
-    │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId })
-    │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId })
+    │   ├── start-use-case.mjs                 startUseCase: execute({ chatId, replyToMessageId, firstName })
+    │   ├── get-weather-use-case.mjs           getWeatherUseCase: execute({ chatId, replyToMessageId, city })
+    │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, replyToMessageId, amount, fromCurrency, toCurrency })
+    │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId, replyToMessageId })
+    │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId, replyToMessageId })
     └── adapters/
         ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
         ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
@@ -57,7 +57,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 **Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter, random-d.uk); один клиент на один сервис:
 - адрес API и токен, имена методов, `secret_token`, тело запроса и заголовки;
-- методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text)` → `{ chat_id, text }`);
+- методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text, replyToMessageId)` → `{ chat_id, text, reply_parameters: { message_id } }`; без `replyToMessageId` поля `reply_parameters` в запросе нет);
 - `getUpdates(offset)` — для polling, сейчас не используется: при включённом вебхуке Telegram его не обслуживает;
 - `setWebhook(webhookUrl)` получает URL параметром и возвращает ответ Telegram целиком (`{ ok, result, description }`): кому интересно, тот сам сделает `await`.
 
@@ -104,6 +104,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 - Каждый метод адаптера сам делает свой `fetch`: `getUpdates` — `GET` с `offset` в query, `sendMessage`, `sendPhoto` и `setWebhook` — `POST` с JSON-телом (`Content-Type: application/json`).
 - Ответ Telegram на `data.ok` не проверяем и ошибку не бросаем, как в конспекте. Исключение — `sendPhoto`: картинку по ссылке скачивает Telegram и может отказать, поэтому при `!response.ok` метод бросает исключение. `setWebhook` возвращает ответ целиком: `index.mjs` выводит его, и `ok: false` видно в консоли. Ошибка `sendMessage` сейчас не видна нигде.
+- Реплай — поле `reply_parameters: { message_id }` в `sendMessage` и `sendPhoto`. Устаревший `reply_to_message_id` не используем.
 - `parse_mode` не используем: текст уходит как есть, поэтому `<`, `*`, `_` от пользователя не нужно экранировать.
 
 ## Работа с внешними API данных
@@ -122,7 +123,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - `index.mjs` после старта сервера вызывает `telegramApiClient.setWebhook(webhookUrl)` и выводит результат. URL вебхука собирается в `index.mjs` из адреса туннеля и пути `/telegram/webhook`.
 - Адрес туннеля прописан в коде — это хардкод только для разработки. Адрес Cloudflare Quick Tunnel меняется при каждом запуске `npm run tunnel`: его нужно вставить в `index.mjs` и перезапустить сервер.
 - `telegramWebhookRouter` проверяет заголовок `X-Telegram-Bot-Api-Secret-Token`. Не совпал с `WEBHOOK_SECRET` — `401 { message: "Unauthorized" }`.
-- Роутер берёт `update.message`, а если его нет, `update.edited_message`: правка сообщения работает как новая команда.
+- Роутер берёт `update.message`, а если его нет, `update.edited_message`: правка сообщения работает как новая команда. На исправленное сообщение бот отвечает реплаем (FR-1.4): роутер передаёт в use case `replyToMessageId` — id исправленного сообщения, для нового сообщения `null`. Use case передаёт его в `sendMessage` и `sendPhoto`.
 - Новое сообщение без текста (стикер, фото) в личном чате (`chat.type === "private"`) роутер передаёт в `unknownCommandUseCase`.
 - Остальные апдейты без текста (группы, правки, служебные события) роутер подтверждает пустым `{}` и не передаёт в use case.
 - Неизвестный путь — `404 { message: "Not Found ☕", code: "404" }` из `http-app.mjs`.

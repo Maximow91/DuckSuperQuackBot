@@ -5,9 +5,9 @@ import { convertCurrencyPresenter } from "../presentation/convert-currency-prese
 export const convertCurrencyUseCase = {
   maxAmount: 1_000_000_000_000,
 
-  async execute({ chatId, amount, fromCurrency, toCurrency }) {
+  async execute({ chatId, replyToMessageId, amount, fromCurrency, toCurrency }) {
     const text = await convertCurrencyUseCase.getReply({ amount, fromCurrency, toCurrency });
-    await telegramApiClient.sendMessage(chatId, text);
+    await telegramApiClient.sendMessage(chatId, text, replyToMessageId);
   },
 
   async getReply({ amount, fromCurrency: base, toCurrency: quote }) {
