@@ -18,6 +18,7 @@ System_Ext(weather, "WeatherAPI.com", "Current weather by city, requires an API 
 System_Ext(frankfurter, "Frankfurter", "Currency exchange rates, no key")
 System_Ext(ducks, "random-d.uk", "Random duck photos, no key")
 System_Ext(jokes, "JokeAPI", "Random safe jokes in English, no key")
+System_Ext(dogs, "Dog CEO", "Random dog photos, no key")
 
 Rel(user, telegram, "Sends a command, receives the reply", "Telegram client")
 Rel_D(telegram, app, "Delivers the update with the secret in a header", "HTTPS POST /telegram/webhook")
@@ -26,7 +27,9 @@ Rel(app, weather, "GET /v1/current.json", "HTTPS, JSON")
 Rel(app, frankfurter, "GET /v2/rate/{base}/{quote}", "HTTPS, JSON")
 Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
 Rel(app, jokes, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
+Rel(app, dogs, "GET /api/breeds/image/random", "HTTPS, JSON")
 Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
+Rel(telegram, dogs, "Downloads the photo by URL", "HTTPS")
 
 SHOW_LEGEND()
 @enduml

@@ -14,7 +14,7 @@ Container_Boundary(app, "HTTP application (Node.js + Hono)") {
   Component(presenter, "getDuckPhotoPresenter", "presentation, presenter", "caption(), unavailable() → text")
   Component(useCase, "getDuckPhotoUseCase", "application", "execute({ chatId, replyToMessageId }): gets a photo URL and sends the photo with a caption; if the duck service or Telegram fails, sends the 'unavailable' message")
   Component(duckClient, "duckApiClient", "adapters", "getRandomPhotoUrl() → url")
-  Component(telegramClient, "telegramApiClient", "adapters", "sendPhoto(chatId, photoUrl, caption, replyToMessageId) throws if Telegram refuses; sendMessage(chatId, text, replyToMessageId)")
+  Component(telegramClient, "telegramApiClient", "adapters", "sendPhoto(chatId, photoUrl, caption, replyToMessageId): no caption when null, throws if Telegram refuses; sendMessage(chatId, text, replyToMessageId)")
 }
 
 Rel(router, useCase, "execute({ chatId, replyToMessageId })")
