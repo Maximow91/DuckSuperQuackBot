@@ -23,6 +23,7 @@ DuckSuperQuackBot/
     │   ├── convert-currency-presenter.mjs     convertCurrencyPresenter: converted, invalidRequest, tooLarge, unknownCurrency, unavailable → текст
     │   ├── get-duck-photo-presenter.mjs       getDuckPhotoPresenter: caption, unavailable → текст
     │   ├── get-joke-presenter.mjs             getJokePresenter: joke, invalidRequest, notFound, unavailable → текст
+    │   ├── get-dog-photo-presenter.mjs        getDogPhotoPresenter: unavailable, photoNotSent → текст
     │   └── unknown-command-presenter.mjs      unknownCommandPresenter: commandList() → текст
     ├── application/
     │   ├── start-use-case.mjs                 startUseCase: execute({ chatId, replyToMessageId, firstName })
@@ -30,12 +31,14 @@ DuckSuperQuackBot/
     │   ├── convert-currency-use-case.mjs      convertCurrencyUseCase: execute({ chatId, replyToMessageId, amount, fromCurrency, toCurrency })
     │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId, replyToMessageId })
     │   ├── get-joke-use-case.mjs              getJokeUseCase: execute({ chatId, replyToMessageId, category })
+    │   ├── get-dog-photo-use-case.mjs         getDogPhotoUseCase: execute({ chatId, replyToMessageId })
     │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId, replyToMessageId })
     └── adapters/
         ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
         ├── frankfurter-api-client.mjs         frankfurterApiClient: getRate(base, quote)
         ├── duck-api-client.mjs                duckApiClient: getRandomPhotoUrl()
         ├── joke-api-client.mjs                jokeApiClient: getJoke(category, safeMode)
+        ├── dog-api-client.mjs                 dogApiClient: getRandomPhotoUrl()
         └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, sendPhoto, setWebhook
 ```
 
@@ -72,9 +75,10 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ### Ответственность слоёв (separation of concerns)
 
-**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter, random-d.uk, JokeAPI); один клиент на один сервис:
+**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter, random-d.uk, JokeAPI, Dog CEO); один клиент на один сервис:
 - адрес API и токен, имена методов, `secret_token`, тело запроса и заголовки;
 - методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text, replyToMessageId)` → `{ chat_id, text, reply_parameters: { message_id } }`; без `replyToMessageId` поля `reply_parameters` в запросе нет);
+- `sendPhoto(chatId, photoUrl, caption, replyToMessageId)`: подпись необязательна, при `caption === null` поля `caption` в запросе нет (у `/duck` подпись есть, у `/dog` нет);
 - `getUpdates(offset)` — для polling, сейчас не используется: при включённом вебхуке Telegram его не обслуживает;
 - `setWebhook(webhookUrl)` получает URL параметром и возвращает ответ Telegram целиком (`{ ok, result, description }`): кому интересно, тот сам сделает `await`. При сетевой ошибке или тайм-ауте бросает исключение.
 
@@ -132,10 +136,11 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - `weatherApiClient.getCurrentWeather(city, language)` — `GET https://api.weatherapi.com/v1/current.json` с параметрами `key`, `q`, `lang`. Возвращает `{ city, country, localTime, condition, temperature, feelsLike, windKph, humidity }`. «Город не найден» — `400` с `error.code` `1006` (`notFoundCode`), любой другой `400` — исключение.
 - `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает `{ rate, date }`. Суммы API не пересчитывает, умножает use case.
 - `duckApiClient.getRandomPhotoUrl()` — `GET https://random-d.uk/api/v2/random?type=jpg`, без ключа. Возвращает адрес картинки (`url`), `null` не бывает.
+- `dogApiClient.getRandomPhotoUrl()` — `GET https://dog.ceo/api/breeds/image/random`, без ключа. Возвращает адрес картинки (`message`), `null` не бывает. Успех — только `200` со `status: "success"` и строкой-адресом в `message`, всё остальное — исключение.
 - `jokeApiClient.getJoke(category, safeMode)` — `GET https://v2.jokeapi.dev/joke/{category}`, без ключа; при `safeMode` добавляет параметр `safe-mode`. Категорию передаёт через `encodeURIComponent`, `null` — как `Any`. Возвращает `{ category, type: "single", text }` или `{ category, type: "twopart", setup, delivery }`. Нет шуток (неизвестная категория или Dark в безопасном режиме) — `400` с `code` `106` (`notFoundCode`) → `null`.
 - Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (у Frankfurter `404` и `422`, у WeatherAPI код `1006`, у JokeAPI `400` с кодом `106`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
-- Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же.
+- Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же. В `getDogPhotoUseCase` два `try` и два ответа (ТЗ `05-dog.md`): сбой Dog CEO — `unavailable`, отказ Telegram в `sendPhoto` — `photoNotSent`.
 - Бизнес-правила ввода проверяет use case до запроса к API (формат разбирает presentation). Адаптер текст для пользователя не формирует.
 - Константа лежит полем объекта в том слое, который отвечает за её смысл: бизнес-правила `maxAmount`, `language`, `maxCityLength`, `categoryPattern`, `safeMode` — в use case; отображение `resultDigits` и `formatHint` (у `/convert`, `/weather` и `/joke` свой; у `/joke` в нём список категорий) — в presenter; `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
 
@@ -182,7 +187,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - C4-диаграммы лежат в `docs/c4/` в формате PlantUML: context, container, component, deployment. Картинки (PNG, SVG) в репозитории не храним: в `docs/` лежат только `.puml`.
 - Context, container и component показывают продакшн-схему: Telegram доставляет вебхук приложению напрямую. Deployment разделена на две: `4-deployment-production.puml` — Render (сборка из GitHub при push), `4-deployment-local.puml` — MacBook и Cloudflare Quick Tunnel для разработки. Имена в `@startuml` — `deployment-production` и `deployment-local`.
 - Переменные окружения и файлы с секретами на диаграммах не показываем: ни контейнером, ни компонентом, ни стрелкой.
-- Component-диаграмма разделена по сценариям: `3-component.puml` — обзор (вход, `httpApp`, роутеры `telegramWebhookRouter` и `healthRouter`, use case'ы, `telegramApiClient`, Render как источник `GET /health`; без presenter'ов, клиентов данных и их внешних сервисов), срезы `3-component-convert.puml`, `3-component-weather.puml`, `3-component-duck.puml`, `3-component-joke.puml`, `3-component-simple-replies.puml` (`/start` и ответ по умолчанию). Имя в `@startuml` — `component`, `component-convert` и т. д. Новый сценарий — новый срез `3-component-<сценарий>.puml` и ссылка на него в описании use case на обзоре и в `README.md`. Общие компоненты (роутер, `telegramApiClient`) повторяются на срезах, при их изменении правим все файлы.
+- Component-диаграмма разделена по сценариям: `3-component.puml` — обзор (вход, `httpApp`, роутеры `telegramWebhookRouter` и `healthRouter`, use case'ы, `telegramApiClient`, Render как источник `GET /health`; без presenter'ов, клиентов данных и их внешних сервисов), срезы `3-component-convert.puml`, `3-component-weather.puml`, `3-component-duck.puml`, `3-component-joke.puml`, `3-component-dog.puml`, `3-component-simple-replies.puml` (`/start` и ответ по умолчанию). Имя в `@startuml` — `component`, `component-convert` и т. д. Новый сценарий — новый срез `3-component-<сценарий>.puml` и ссылка на него в описании use case на обзоре и в `README.md`. Общие компоненты (роутер, `telegramApiClient`) повторяются на срезах, при их изменении правим все файлы.
 - **Весь текст в диаграммах — на английском**: заголовки, названия, описания, подписи стрелок.
 - После изменения `.puml` проверить синтаксис: `plantuml -checkonly docs/c4/*.puml`. Чтобы посмотреть на картинку, рендерить во временную папку по абсолютному пути (`plantuml -tpng -o /абсолютный/путь docs/c4/*.puml`), а не в `docs/c4/`: относительный путь в `-o` PlantUML считает от папки с `.puml`.
 

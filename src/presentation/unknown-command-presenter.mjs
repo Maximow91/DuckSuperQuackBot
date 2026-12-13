@@ -6,6 +6,7 @@ export const unknownCommandPresenter = {
       "/weather <город> — погода сейчас, например /weather Минск",
       "/duck — случайная утка",
       "/joke [категория] — шутка, например /joke programming",
+      "/dog — случайное фото собаки",
     ].join("\n");
   },
 };

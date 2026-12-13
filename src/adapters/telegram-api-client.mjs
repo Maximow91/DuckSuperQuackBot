@@ -29,7 +29,7 @@ export const telegramApiClient = {
       body: JSON.stringify({
         chat_id: chatId,
         photo: photoUrl,
-        caption,
+        caption: caption ?? undefined,
         reply_parameters: this.replyParameters(replyToMessageId),
       }),
     });
