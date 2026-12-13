@@ -5,6 +5,7 @@ services:
     plan: free
     buildCommand: pnpm install --frozen-lockfile
     startCommand: node --env-file=/etc/secrets/.env src/index.mjs
+    healthCheckPath: /health
     envVars:
       - key: NODE_VERSION
         value: 24

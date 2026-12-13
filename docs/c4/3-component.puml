@@ -7,11 +7,13 @@ skinparam nodesep 60
 skinparam ranksep 80
 
 System_Ext(telegram, "Telegram Bot API", "api.telegram.org")
+System_Ext(render, "Render", "Health checks of the web service")
 
 Container_Boundary(app, "HTTP application (Node.js + Hono)") {
   Component(index, "index.mjs", "Entry point", "serve on PORT, then setWebhook(public URL + /telegram/webhook); if setWebhook fails, logs the error and keeps serving")
 
-  Component(httpApp, "httpApp", "presentation, Hono", "Mounts routers with route('/telegram'), unknown path: 404 Not Found")
+  Component(httpApp, "httpApp", "presentation, Hono", "Mounts routers with route('/telegram') and route('/health'), unknown path: 404 Not Found")
+  Component(health, "healthRouter", "presentation, Hono sub-router", "GET /: 200 { status: 'ok' }; no secret, no use case, no external calls")
   Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "POST /webhook: checks the secret (otherwise 401), handles edited messages like new ones (reply to the edited one), splits the text into a command and an argument, parses the argument into typed values (null if missing or unparsable), picks a use case")
 
   Component(start, "startUseCase", "application", "Scenario /start: greeting. See component-simple-replies")
@@ -27,6 +29,8 @@ Rel_D(telegram, httpApp, "POST /telegram/webhook", "HTTPS")
 Rel_R(index, httpApp, "serve({ fetch: httpApp.fetch })")
 Rel_D(index, telegramClient, "setWebhook(webhookUrl)")
 Rel_D(httpApp, router, "route('/telegram')")
+Rel_D(httpApp, health, "route('/health')")
+Rel_D(render, httpApp, "GET /health", "HTTPS")
 
 Rel_D(router, start, "/start")
 Rel_D(router, unknown, "anything else")
