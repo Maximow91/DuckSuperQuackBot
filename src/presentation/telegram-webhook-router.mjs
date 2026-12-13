@@ -4,6 +4,7 @@ import { startUseCase } from "../application/start-use-case.mjs";
 import { getWeatherUseCase } from "../application/get-weather-use-case.mjs";
 import { convertCurrencyUseCase } from "../application/convert-currency-use-case.mjs";
 import { getDuckPhotoUseCase } from "../application/get-duck-photo-use-case.mjs";
+import { getJokeUseCase } from "../application/get-joke-use-case.mjs";
 import { unknownCommandUseCase } from "../application/unknown-command-use-case.mjs";
 
 export const telegramWebhookRouter = new Hono();
@@ -41,6 +42,9 @@ telegramWebhookRouter.post("/webhook", async (c) => {
     case "/duck":
       await getDuckPhotoUseCase.execute({ chatId, replyToMessageId });
       break;
+    case "/joke":
+      await getJokeUseCase.execute({ chatId, replyToMessageId, category: parseCategory(argument) });
+      break;
     default:
       await unknownCommandUseCase.execute({ chatId, replyToMessageId });
   }
@@ -69,6 +73,11 @@ function parseFirstName(message) {
 
 // Город из аргумента /weather; null, если аргумента нет.
 function parseCity(argument) {
+  return argument || null;
+}
+
+// Категория шутки из аргумента /joke как есть; null, если аргумента нет.
+function parseCategory(argument) {
   return argument || null;
 }
 

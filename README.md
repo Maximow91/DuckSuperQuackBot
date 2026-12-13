@@ -1,6 +1,6 @@
 # DuckSuperQuackBot 🦆
 
-Telegram-бот на Node.js и Hono. Показывает погоду, пересчитывает суммы между валютами и присылает уток. Апдейты приходят через вебхук. Бот работает на [Render](https://render.com/).
+Telegram-бот на Node.js и Hono. Показывает погоду, пересчитывает суммы между валютами, присылает уток и шутки. Апдейты приходят через вебхук. Бот работает на [Render](https://render.com/).
 
 ## Команды
 
@@ -10,6 +10,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 | `/weather <город>` | погода сейчас: местное время, описание, температура и ощущаемая температура, ветер, влажность | [WeatherAPI.com](https://www.weatherapi.com/) |
 | `/convert <сумма> <из валюты> <в валюту>` | пересчёт суммы по текущему курсу с датой курса | [Frankfurter](https://frankfurter.dev/) |
 | `/duck` ⭐ | случайное фото утки | [random-d.uk](https://random-d.uk/) |
+| `/joke [категория]` | случайная безопасная шутка на английском; категории: Misc, Programming, Pun, Spooky, Christmas | [JokeAPI](https://v2.jokeapi.dev/) |
 
 На некорректный ввод и сбой внешнего сервиса бот отвечает понятным сообщением.
 
@@ -73,7 +74,7 @@ C4-диаграммы в формате PlantUML лежат в [docs/c4](docs/c4
 
 - [Context](docs/c4/1-context.puml)
 - [Container](docs/c4/2-container.puml)
-- Component: [обзор](docs/c4/3-component.puml) и срезы по сценариям — [/convert](docs/c4/3-component-convert.puml), [/weather](docs/c4/3-component-weather.puml), [/duck](docs/c4/3-component-duck.puml), [/start и ответ по умолчанию](docs/c4/3-component-simple-replies.puml)
+- Component: [обзор](docs/c4/3-component.puml) и срезы по сценариям — [/convert](docs/c4/3-component-convert.puml), [/weather](docs/c4/3-component-weather.puml), [/duck](docs/c4/3-component-duck.puml), [/joke](docs/c4/3-component-joke.puml), [/start и ответ по умолчанию](docs/c4/3-component-simple-replies.puml)
 - [Deployment, production (Render)](docs/c4/4-deployment-production.puml)
 - [Deployment, local development (Cloudflare Tunnel)](docs/c4/4-deployment-local.puml)
 
