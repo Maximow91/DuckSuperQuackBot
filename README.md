@@ -1,6 +1,6 @@
 # DuckSuperQuackBot 🦆
 
-Telegram-бот на Node.js и Hono. Показывает погоду, переводит деньги в доллары и присылает уток. Апдейты приходят через вебхук.
+Telegram-бот на Node.js и Hono. Показывает погоду, пересчитывает суммы между валютами и присылает уток. Апдейты приходят через вебхук. Бот работает на [Render](https://render.com/).
 
 ## Команды
 
@@ -21,43 +21,51 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 
 `/duck` присылает случайное фото утки из бесплатного API random-d.uk, ключ не нужен. Вместо прокрастинации - смотри на уток.
 
-## Как запустить
+## Как запустить локально
 
-Нужны Node.js 20+ и [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
+Нужны Node.js 20+, [pnpm](https://pnpm.io/) и [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
 
 1. Установить зависимости:
 
    ```bash
-   npm install
+   pnpm install
    ```
 
-2. Создать в корне проекта файл `token.mjs` (он в `.gitignore`):
+2. Скопировать шаблон переменных окружения и заполнить значения: токен от @BotFather, секрет вебхука, ключ WeatherAPI.com. Пояснения к каждой переменной — в `.env.example`. Файлы `.env` и `.env.local` в `.gitignore`.
 
-   ```js
-   export const TELEGRAM_TOKEN = "токен от @BotFather";
-   export const WEBHOOK_SECRET = "любая строка: латинские буквы, цифры, _ и -";
-   export const WEATHER_API_KEY = "ключ WeatherAPI.com";
+   ```bash
+   cp .env.example .env.local
    ```
 
 3. Запустить туннель и скопировать его адрес `https://....trycloudflare.com`:
 
    ```bash
-   npm run tunnel
+   pnpm run tunnel
    ```
 
-4. Вставить адрес в `webhookUrl` в `src/index.mjs` и во втором терминале запустить бота:
+4. Вписать адрес туннеля в `PUBLIC_URL` в `.env.local` и во втором терминале запустить бота:
 
    ```bash
-   npm start
+   pnpm start
    ```
 
-   В консоли должно появиться `setWebhook: { ok: true, ... }`. Адрес туннеля меняется при каждом запуске.
+   В консоли должно появиться `setWebhook: { ok: true, ... }`. Если какой-то переменной нет, бот сразу остановится и напишет, какой. Адрес туннеля меняется при каждом запуске: его нужно снова вписать в `PUBLIC_URL` и перезапустить бота.
+
+> У Telegram один вебхук на бота: локальный запуск забирает вебхук у сервиса на Render. Чтобы вернуть его, перезапустите сервис на Render.
+
+## Деплой
+
+Бот развёрнут на Render как web service по Blueprint [render.yaml](render.yaml): https://duck-super-quack-bot.onrender.com
+
+- Деплой запускается автоматически при push в ветку, к которой подключён Blueprint. Изменения только в документации (`docs/`, `*.md`, `.claude/`, `.env.example`, `.gitignore`) деплой не запускают.
+- Секреты лежат в Secret File `.env` на Render, в репозитории их нет. `PUBLIC_URL` там — адрес сервиса на Render.
+- [`GET /health`](https://duck-super-quack-bot.onrender.com/health) отвечает `200 {"status":"ok"}`: так видно, что сервис запущен. По этому адресу Render проверяет сервис.
 
 ## Архитектура
 
 Код лежит в `src/`. Три слоя, зависимости идут сверху вниз: `presentation → application → adapters`. Единственное временное исключение: use case импортирует свой presenter из presentation, чтобы получить текст ответа. Исключение уйдёт с введением инверсии зависимостей.
 
-- `presentation/` принимает вебхук, разбирает команду и аргументы в значения нужных типов и выбирает use case; presenter'ы формируют тексты ответов;
+- `presentation/` принимает вебхук и `GET /health`, разбирает команду и аргументы в значения нужных типов и выбирает use case; presenter'ы формируют тексты ответов;
 - `application/` проверяет бизнес-правила, выполняет сценарий и отправляет ответ, текст берёт у своего presenter'а;
 - `adapters/` ходит во внешние API.
 
@@ -69,4 +77,4 @@ C4-диаграммы в формате PlantUML лежат в [docs/c4](docs/c4
 - [Deployment, production (Render)](docs/c4/4-deployment-production.puml)
 - [Deployment, local development (Cloudflare Tunnel)](docs/c4/4-deployment-local.puml)
 
-Картинки в репозитории не храним. Посмотреть диаграмму можно в превью PlantUML в редакторе или отрендерить её локально: `plantuml -tpng docs/c4/*.puml`.
+Картинки в репозитории не храним. Посмотреть диаграмму можно в превью PlantUML в редакторе или отрендерить её во временную папку: `plantuml -tpng -o /tmp/c4 docs/c4/*.puml` (путь в `-o` нужен абсолютный, иначе картинки окажутся в `docs/c4/`).
