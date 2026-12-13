@@ -46,7 +46,7 @@ Rel(botApi, dogs, "Downloads the photo by URL", "HTTPS")
 note as webhookNote
 After each tunnel start, set its address as the public URL and restart the server.
 
-Telegram keeps one webhook per bot: starting the bot locally moves the webhook from Render to the tunnel. Restart the Render service to move it back.
+Telegram keeps one webhook per bot, so local development uses a separate dev bot with its own token. The production bot's webhook on Render stays unchanged.
 end note
 
 SHOW_LEGEND()

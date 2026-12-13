@@ -153,7 +153,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 - `index.mjs` после старта сервера вызывает `telegramApiClient.setWebhook(webhookUrl)` и выводит результат. URL вебхука — `config.publicUrl` + `/telegram/webhook`. Если `setWebhook` бросил исключение, `index.mjs` пишет `setWebhook failed: <сообщение>` и сервер продолжает работать.
 - `PUBLIC_URL` — публичный адрес сервиса без `/` в конце: на Render — `https://<сервис>.onrender.com`, локально — адрес Cloudflare Quick Tunnel. Адрес туннеля меняется при каждом запуске `pnpm run tunnel`: его нужно вписать в `PUBLIC_URL` в `.env.local` и перезапустить сервер.
-- У Telegram один вебхук на бота. Локальный запуск переносит вебхук с Render на туннель; чтобы вернуть его, перезапустить сервис на Render.
+- У Telegram один вебхук на бота, поэтому ботов два: продакшн-бот (токен в Secret File на Render) и отдельный dev-бот для локальной разработки (токен в `.env.local`). Локальный запуск ставит вебхук dev-боту и не трогает продакшн-бота на Render. Если запустить локально с продакшн-токеном, вебхук продакшн-бота перейдёт на туннель; вернуть его — перезапуском сервиса на Render.
 - `telegramWebhookRouter` проверяет заголовок `X-Telegram-Bot-Api-Secret-Token`. Не совпал с `config.webhookSecret` — `401 { message: "Unauthorized" }`.
 - Роутер берёт `update.message`, а если его нет, `update.edited_message`: правка сообщения работает как новая команда. На исправленное сообщение бот отвечает реплаем (FR-1.4): роутер передаёт в use case `replyToMessageId` — id исправленного сообщения, для нового сообщения `null`. Use case передаёт его в `sendMessage` и `sendPhoto`.
 - Новое сообщение без текста (стикер, фото) в личном чате (`chat.type === "private"`) роутер передаёт в `unknownCommandUseCase`.
