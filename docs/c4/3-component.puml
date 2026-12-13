@@ -23,6 +23,7 @@ Container_Boundary(app, "HTTP application (Node.js + Hono)") {
   Component(getDuck, "getDuckPhotoUseCase", "application", "Scenario /duck: random duck photo. See component-duck")
   Component(getJoke, "getJokeUseCase", "application", "Scenario /joke: random joke, optionally from a category. See component-joke")
   Component(getDog, "getDogPhotoUseCase", "application", "Scenario /dog: random dog photo. See component-dog")
+  Component(translate, "translateTextUseCase", "application", "Scenario /translate: translation from Russian into English. See component-translate")
 
   Component(telegramClient, "telegramApiClient", "adapters", "getUpdates, sendMessage, sendPhoto (with or without a caption), setWebhook; can send a reply to a given message")
 }
@@ -41,6 +42,7 @@ Rel_D(router, convert, "/convert")
 Rel_D(router, getDuck, "/duck")
 Rel_D(router, getJoke, "/joke")
 Rel_D(router, getDog, "/dog")
+Rel_D(router, translate, "/translate")
 
 Rel_D(start, telegramClient, "sendMessage")
 Rel_D(unknown, telegramClient, "sendMessage")
@@ -49,6 +51,7 @@ Rel_D(convert, telegramClient, "sendMessage")
 Rel_D(getDuck, telegramClient, "sendPhoto, sendMessage")
 Rel_D(getJoke, telegramClient, "sendMessage")
 Rel_D(getDog, telegramClient, "sendPhoto, sendMessage")
+Rel_D(translate, telegramClient, "sendMessage")
 
 Rel_D(telegramClient, telegram, "Bot API", "HTTPS, JSON")
 
