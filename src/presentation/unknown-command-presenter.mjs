@@ -7,6 +7,7 @@ export const unknownCommandPresenter = {
       "/duck — случайная утка",
       "/joke [категория] — шутка, например /joke programming",
       "/dog — случайное фото собаки",
+      "/translate <текст> — перевод с русского на английский, например /translate Привет, как дела?",
     ].join("\n");
   },
 };

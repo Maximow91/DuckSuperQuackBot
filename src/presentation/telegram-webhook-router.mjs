@@ -6,6 +6,7 @@ import { convertCurrencyUseCase } from "../application/convert-currency-use-case
 import { getDuckPhotoUseCase } from "../application/get-duck-photo-use-case.mjs";
 import { getJokeUseCase } from "../application/get-joke-use-case.mjs";
 import { getDogPhotoUseCase } from "../application/get-dog-photo-use-case.mjs";
+import { translateTextUseCase } from "../application/translate-text-use-case.mjs";
 import { unknownCommandUseCase } from "../application/unknown-command-use-case.mjs";
 
 export const telegramWebhookRouter = new Hono();
@@ -28,7 +29,7 @@ telegramWebhookRouter.post("/webhook", async (c) => {
 
   const chatId = message.chat.id;
   const replyToMessageId = parseReplyToMessageId(update);
-  const { command, argument } = parseCommand(message.text);
+  const { command, argument, rawArgument } = parseCommand(message.text);
 
   switch (command) {
     case "/start":
@@ -49,6 +50,9 @@ telegramWebhookRouter.post("/webhook", async (c) => {
     case "/dog":
       await getDogPhotoUseCase.execute({ chatId, replyToMessageId });
       break;
+    case "/translate":
+      await translateTextUseCase.execute({ chatId, replyToMessageId, text: parseText(rawArgument) });
+      break;
     default:
       await unknownCommandUseCase.execute({ chatId, replyToMessageId });
   }
@@ -61,13 +65,14 @@ function parseReplyToMessageId(update) {
   return update.message ? null : update.edited_message.message_id;
 }
 
-// Делит текст на команду (без @имя_бота, в нижнем регистре) и аргумент с одиночными пробелами.
+// Делит текст на команду (без @имя_бота, в нижнем регистре), аргумент с одиночными пробелами и аргумент как есть.
 function parseCommand(text) {
   const trimmed = text.trim();
   const [firstWord] = trimmed.split(/\s+/);
   const command = firstWord.split("@")[0].toLowerCase();
-  const argument = trimmed.slice(firstWord.length).trim().replace(/\s+/g, " ");
-  return { command, argument };
+  const rawArgument = trimmed.slice(firstWord.length).trim();
+  const argument = rawArgument.replace(/\s+/g, " ");
+  return { command, argument, rawArgument };
 }
 
 // Имя отправителя; null, если пишет группа или канал (sender_chat) или имени нет.
@@ -83,6 +88,11 @@ function parseCity(argument) {
 // Категория шутки из аргумента /joke как есть; null, если аргумента нет.
 function parseCategory(argument) {
   return argument || null;
+}
+
+// Текст для /translate как есть, с переносами строк; null, если текста нет.
+function parseText(rawArgument) {
+  return rawArgument || null;
 }
 
 // Аргумент /convert: сумма, исходная и целевая валюты; лишние слова дают toCurrency: null.

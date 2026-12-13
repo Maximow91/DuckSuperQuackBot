@@ -24,6 +24,7 @@ DuckSuperQuackBot/
     │   ├── get-duck-photo-presenter.mjs       getDuckPhotoPresenter: caption, unavailable → текст
     │   ├── get-joke-presenter.mjs             getJokePresenter: joke, invalidRequest, notFound, unavailable → текст
     │   ├── get-dog-photo-presenter.mjs        getDogPhotoPresenter: unavailable, photoNotSent → текст
+    │   ├── translate-text-presenter.mjs       translateTextPresenter: translated, textMissing, textTooLong, notRussian, unavailable → текст
     │   └── unknown-command-presenter.mjs      unknownCommandPresenter: commandList() → текст
     ├── application/
     │   ├── start-use-case.mjs                 startUseCase: execute({ chatId, replyToMessageId, firstName })
@@ -32,6 +33,7 @@ DuckSuperQuackBot/
     │   ├── get-duck-photo-use-case.mjs        getDuckPhotoUseCase: execute({ chatId, replyToMessageId })
     │   ├── get-joke-use-case.mjs              getJokeUseCase: execute({ chatId, replyToMessageId, category })
     │   ├── get-dog-photo-use-case.mjs         getDogPhotoUseCase: execute({ chatId, replyToMessageId })
+    │   ├── translate-text-use-case.mjs        translateTextUseCase: execute({ chatId, replyToMessageId, text })
     │   └── unknown-command-use-case.mjs       unknownCommandUseCase: execute({ chatId, replyToMessageId })
     └── adapters/
         ├── weather-api-client.mjs             weatherApiClient: getCurrentWeather(city, language)
@@ -39,6 +41,7 @@ DuckSuperQuackBot/
         ├── duck-api-client.mjs                duckApiClient: getRandomPhotoUrl()
         ├── joke-api-client.mjs                jokeApiClient: getJoke(category, safeMode)
         ├── dog-api-client.mjs                 dogApiClient: getRandomPhotoUrl()
+        ├── workers-ai-client.mjs              workersAiClient: translate(text)
         └── telegram-api-client.mjs            telegramApiClient: getUpdates, sendMessage, sendPhoto, setWebhook
 ```
 
@@ -75,7 +78,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ### Ответственность слоёв (separation of concerns)
 
-**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter, random-d.uk, JokeAPI, Dog CEO); один клиент на один сервис:
+**Adapters** — единственное место, которое знает, как разговаривать с внешними системами (Telegram Bot API, WeatherAPI.com, Frankfurter, random-d.uk, JokeAPI, Dog CEO, Cloudflare Workers AI); один клиент на один сервис:
 - адрес API и токен, имена методов, `secret_token`, тело запроса и заголовки;
 - методы принимают простые значения и сами собирают формат Telegram (`sendMessage(chatId, text, replyToMessageId)` → `{ chat_id, text, reply_parameters: { message_id } }`; без `replyToMessageId` поля `reply_parameters` в запросе нет);
 - `sendPhoto(chatId, photoUrl, caption, replyToMessageId)`: подпись необязательна, при `caption === null` поля `caption` в запросе нет (у `/duck` подпись есть, у `/dog` нет);
@@ -86,16 +89,17 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - решает, **что произошло** (запрос некорректен, сумма слишком большая, валюта неизвестна, сервис недоступен, успех), вызывает соответствующий метод своего presenter и отправляет полученный текст через `telegramApiClient`; сценарий (кому, сколько сообщений, в каком порядке) остаётся в use case;
 - **не знает текстов ответов**, эмодзи, формата чисел и подсказок команд: всё это в presenter;
 - получает уже разобранные данные нужных типов (`{ chatId }`, `{ chatId, city }`, `{ chatId, amount, fromCurrency, toCurrency }`, где `amount` — число), а не сырой апдейт Telegram и не строку команды; отсутствующее или неразобранное значение приходит как `null`;
-- проверяет бизнес-правила (сумма больше нуля и не больше `maxAmount`, длина города, валюта известна сервису, категория шутки — одно слово из латинских букв) и на `null` сам выбирает ответ: вызывающей стороне не доверяет и проверяет правила, даже если presentation их уже отсёк;
+- проверяет бизнес-правила (сумма больше нуля и не больше `maxAmount`, длина города, валюта известна сервису, категория шутки — одно слово из латинских букв, текст для перевода не длиннее 500 символов Unicode и с русской буквой) и на `null` сам выбирает ответ: вызывающей стороне не доверяет и проверяет правила, даже если presentation их уже отсёк;
 - один сценарий — один use case; новую команду добавляем в два места: пример в приветствие `startPresenter` и строку в список команд `unknownCommandPresenter` (`/start` в этот список не входит);
 - не знает про HTTP, Hono, `fetch`, формат Telegram и расписание.
 
 **Presentation** — как к нам стучатся снаружи:
 - Hono-приложение, роутеры, маршруты, коды ответов, адреса и порты;
-- `telegramWebhookRouter` проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное) и через `switch` выбирает use case;
+- `telegramWebhookRouter` проверяет секрет, делит текст апдейта на команду (до первого пробела, без `@имя_бота`, в нижнем регистре) и аргумент (всё остальное: `argument` с одиночными пробелами и `rawArgument` как есть, с переносами строк) и через `switch` выбирает use case;
 - роутер разбирает аргумент в значения нужных типов: это формат вызывающей стороны, а не бизнес-правило. Разбор живёт в локальных (не экспортируемых) функциях `parse...` в конце файла роутера, а обработчик маршрута только вызывает их и use case. Не смог разобрать или значения нет — передаёт `null`, а не отвечает пользователю сам: use case вызывается всегда, тексты ответов только в presenter'ах, которые вызывает use case;
 - аргумент `/convert` делится на сумму (первое слово), исходную валюту (второе) и целевую валюту (остальное). Сумма — число (`12,5` → `12.5`, `-5` → `-5`: знак разбирается, а запрет отрицательных — бизнес-правило), коды валют — три латинские буквы в верхнем регистре. Лишние слова попадают в целевую валюту и дают `null`;
 - для `/weather` пустой аргумент — `null`;
+- для `/translate` роутер передаёт `rawArgument` как `text`: переносы строк и пробелы внутри сохраняются (ТЗ `06-translate.md`, FR-2.5), пустой — `null`. Длину и русскую букву проверяет `translateTextUseCase`;
 - для `/joke` роутер передаёт весь текст после команды как `category`, как написал пользователь; пустой — `null` (шутка из любой категории). Категорию роутер не проверяет: правило «одно слово из латинских букв» — бизнесовое, его проверяет `getJokeUseCase`, как длину города проверяет `getWeatherUseCase`;
 - для `/start` роутер передаёт имя отправителя (`from.first_name`); если сообщение отправлено от имени группы или канала (есть `sender_chat`) или имени нет, передаёт `null`;
 - неизвестная команда и обычный текст идут в `unknownCommandUseCase`;
@@ -126,7 +130,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 ## Работа с Telegram Bot API
 
 - Каждый метод адаптера сам делает свой `fetch`: `getUpdates` — `GET` с `offset` в query, `sendMessage`, `sendPhoto` и `setWebhook` — `POST` с JSON-телом (`Content-Type: application/json`).
-- У каждого запроса к Telegram есть тайм-аут: `AbortSignal.timeout(this.timeoutMs)`, `timeoutMs: 10000`. Больше, чем у клиентов данных: в `sendPhoto` Telegram сам скачивает картинку.
+- У каждого запроса к Telegram есть тайм-аут: `AbortSignal.timeout(this.timeoutMs)`, `timeoutMs: 10000`. Больше, чем у клиентов данных (кроме Workers AI): в `sendPhoto` Telegram сам скачивает картинку.
 - Ответ Telegram на `data.ok` не проверяем и ошибку не бросаем, как в конспекте. Исключение — `sendPhoto`: картинку по ссылке скачивает Telegram и может отказать, поэтому при `!response.ok` метод бросает исключение. `setWebhook` возвращает ответ целиком: `index.mjs` выводит его, и `ok: false` видно в консоли. Ответ `ok: false` на `sendMessage` сейчас не виден нигде; сетевая ошибка или тайм-аут `sendMessage` бросает исключение, и обработчик вебхука завершается ошибкой.
 - Реплай — поле `reply_parameters: { message_id }` в `sendMessage` и `sendPhoto`. Устаревший `reply_to_message_id` не используем.
 - `parse_mode` не используем: текст уходит как есть, поэтому `<`, `*`, `_` от пользователя не нужно экранировать.
@@ -137,12 +141,13 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - `frankfurterApiClient.getRate(base, quote)` — `GET https://api.frankfurter.dev/v2/rate/{base}/{quote}`, без ключа. Возвращает `{ rate, date }`. Суммы API не пересчитывает, умножает use case.
 - `duckApiClient.getRandomPhotoUrl()` — `GET https://random-d.uk/api/v2/random?type=jpg`, без ключа. Возвращает адрес картинки (`url`), `null` не бывает.
 - `dogApiClient.getRandomPhotoUrl()` — `GET https://dog.ceo/api/breeds/image/random`, без ключа. Возвращает адрес картинки (`message`), `null` не бывает. Успех — только `200` со `status: "success"` и строкой-адресом в `message`, всё остальное — исключение.
+- `workersAiClient.translate(text)` — `POST https://api.cloudflare.com/client/v4/accounts/{account_id}/ai/run/@cf/mistralai/mistral-small-3.1-24b-instruct`, заголовок `Authorization: Bearer <токен>`. Тело: `messages` (инструкция, два примера и текст между `<text>` и `</text>`), `temperature: 0`, `max_tokens` — `max(64, длина текста в символах)`. Возвращает перевод из `result.response` как есть, `null` не бывает. Успех — только `200` с `success: true` и непустой строкой в `result.response`; всё остальное, включая исчерпанную квоту (`429`, код `3036`), — исключение с кодом ошибки Cloudflare в сообщении. Тайм-аут — 20 секунд: языковой модели нужно больше времени, чем API данных (5 секунд).
 - `jokeApiClient.getJoke(category, safeMode)` — `GET https://v2.jokeapi.dev/joke/{category}`, без ключа; при `safeMode` добавляет параметр `safe-mode`. Категорию передаёт через `encodeURIComponent`, `null` — как `Any`. Возвращает `{ category, type: "single", text }` или `{ category, type: "twopart", setup, delivery }`. Нет шуток (неизвестная категория или Dark в безопасном режиме) — `400` с `code` `106` (`notFoundCode`) → `null`.
 - Статус проверяем сами: `fetch` не бросает исключение на 4xx и 5xx. Не найдено (у Frankfurter `404` и `422`, у WeatherAPI код `1006`, у JokeAPI `400` с кодом `106`) — адаптер возвращает `null`. Остальные плохие статусы — `throw new Error(...)`.
 - У запроса есть таймаут: `AbortSignal.timeout(this.timeoutMs)`.
 - Use case ловит исключение адаптера, пишет `error.message` в консоль и отвечает пользователю, что сервис недоступен. В `try` только запрос к API, без `sendMessage`. В `getDuckPhotoUseCase` в `try` есть ещё `sendPhoto`: для пользователя оба сбоя означают одно и то же. В `getDogPhotoUseCase` два `try` и два ответа (ТЗ `05-dog.md`): сбой Dog CEO — `unavailable`, отказ Telegram в `sendPhoto` — `photoNotSent`.
 - Бизнес-правила ввода проверяет use case до запроса к API (формат разбирает presentation). Адаптер текст для пользователя не формирует.
-- Константа лежит полем объекта в том слое, который отвечает за её смысл: бизнес-правила `maxAmount`, `language`, `maxCityLength`, `categoryPattern`, `safeMode` — в use case; отображение `resultDigits` и `formatHint` (у `/convert`, `/weather` и `/joke` свой; у `/joke` в нём список категорий) — в presenter; `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере. Общего файла констант нет.
+- Константа лежит полем объекта в том слое, который отвечает за её смысл: бизнес-правила `maxAmount`, `language`, `maxCityLength`, `categoryPattern`, `safeMode`, `maxTextLength`, `russianLetterPattern` — в use case; отображение `resultDigits` и `formatHint` (у `/convert`, `/weather`, `/joke` и `/translate` свой; у `/joke` в нём список категорий) — в presenter; `baseUrl`, `timeoutMs` и `notFoundCode` — в адаптере, там же модель, инструкция с примерами и `minMaxTokens` у `workersAiClient`. Общего файла констант нет.
 
 ## HTTP-маршруты и вебхук
 
@@ -166,11 +171,12 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 
 ## Конфигурация и секреты
 
-- Настройки из переменных окружения собирает один объект `config` в `src/config.mjs`: `telegramToken` (`TELEGRAM_TOKEN`), `webhookSecret` (`WEBHOOK_SECRET`), `weatherApiKey` (`WEATHER_API_KEY`), `publicUrl` (`PUBLIC_URL`). Слои импортируют его как `../config.mjs` и читают поля (`config.telegramToken`); `process.env` напрямую читает только `index.mjs` для `PORT`.
+- Настройки из переменных окружения собирает один объект `config` в `src/config.mjs`: `telegramToken` (`TELEGRAM_TOKEN`), `webhookSecret` (`WEBHOOK_SECRET`), `weatherApiKey` (`WEATHER_API_KEY`), `publicUrl` (`PUBLIC_URL`), `cloudflareAccountId` (`CLOUDFLARE_ACCOUNT_ID`), `cloudflareApiToken` (`CLOUDFLARE_API_TOKEN`). Слои импортируют его как `../config.mjs` и читают поля (`config.telegramToken`); `process.env` напрямую читает только `index.mjs` для `PORT`.
 - Все поля `config` обязательны. `config.findMissing()` проходит по полям объекта и возвращает имена пустых переменных (`telegramToken` → `TELEGRAM_TOKEN`); проверяется только наличие. Если что-то не задано, `index.mjs` пишет, каких переменных нет, и завершает процесс с кодом 1 до запуска сервера. Необязательную переменную в `config` закомментировать (`//`): тогда её не проверяют.
 - Локально переменные лежат в `.env` и `.env.local`: `pnpm start` загружает оба через `--env-file-if-exists`, значения из `.env.local` перекрывают `.env`. Шаблон с пояснениями — `.env.example`, в нём имена переменных без секретов. На Render — Secret File `.env` (см. «Деплой»).
 - Новая переменная → поле в `config`, строка в `.env.example`, значение в `.env.local` и в Secret File на Render.
 - `config.weatherApiKey` читает только `weatherApiClient`. Ключ уходит в адресе запроса, поэтому адрес в консоль не выводим.
+- `config.cloudflareAccountId` и `config.cloudflareApiToken` читает только `workersAiClient`. Идентификатор аккаунта уходит в адресе запроса, поэтому адрес в консоль не выводим.
 - `config.telegramToken` читает только `telegramApiClient`. `config.webhookSecret` — адаптер (отправить в `setWebhook`) и `telegramWebhookRouter` (проверить заголовок).
 - `.env` и `.env.local` в `.gitignore`. **Никогда не коммитить** их и не вписывать токен или секрет в код.
 
@@ -187,7 +193,7 @@ Presentation — это primary (driving) адаптеры: то, что «пи�
 - C4-диаграммы лежат в `docs/c4/` в формате PlantUML: context, container, component, deployment. Картинки (PNG, SVG) в репозитории не храним: в `docs/` лежат только `.puml`.
 - Context, container и component показывают продакшн-схему: Telegram доставляет вебхук приложению напрямую. Deployment разделена на две: `4-deployment-production.puml` — Render (сборка из GitHub при push), `4-deployment-local.puml` — MacBook и Cloudflare Quick Tunnel для разработки. Имена в `@startuml` — `deployment-production` и `deployment-local`.
 - Переменные окружения и файлы с секретами на диаграммах не показываем: ни контейнером, ни компонентом, ни стрелкой.
-- Component-диаграмма разделена по сценариям: `3-component.puml` — обзор (вход, `httpApp`, роутеры `telegramWebhookRouter` и `healthRouter`, use case'ы, `telegramApiClient`, Render как источник `GET /health`; без presenter'ов, клиентов данных и их внешних сервисов), срезы `3-component-convert.puml`, `3-component-weather.puml`, `3-component-duck.puml`, `3-component-joke.puml`, `3-component-dog.puml`, `3-component-simple-replies.puml` (`/start` и ответ по умолчанию). Имя в `@startuml` — `component`, `component-convert` и т. д. Новый сценарий — новый срез `3-component-<сценарий>.puml` и ссылка на него в описании use case на обзоре и в `README.md`. Общие компоненты (роутер, `telegramApiClient`) повторяются на срезах, при их изменении правим все файлы.
+- Component-диаграмма разделена по сценариям: `3-component.puml` — обзор (вход, `httpApp`, роутеры `telegramWebhookRouter` и `healthRouter`, use case'ы, `telegramApiClient`, Render как источник `GET /health`; без presenter'ов, клиентов данных и их внешних сервисов), срезы `3-component-convert.puml`, `3-component-weather.puml`, `3-component-duck.puml`, `3-component-joke.puml`, `3-component-dog.puml`, `3-component-translate.puml`, `3-component-simple-replies.puml` (`/start` и ответ по умолчанию). Имя в `@startuml` — `component`, `component-convert` и т. д. Новый сценарий — новый срез `3-component-<сценарий>.puml` и ссылка на него в описании use case на обзоре и в `README.md`. Общие компоненты (роутер, `telegramApiClient`) повторяются на срезах, при их изменении правим все файлы.
 - **Весь текст в диаграммах — на английском**: заголовки, названия, описания, подписи стрелок.
 - После изменения `.puml` проверить синтаксис: `plantuml -checkonly docs/c4/*.puml`. Чтобы посмотреть на картинку, рендерить во временную папку по абсолютному пути (`plantuml -tpng -o /абсолютный/путь docs/c4/*.puml`), а не в `docs/c4/`: относительный путь в `-o` PlantUML считает от папки с `.puml`.
 

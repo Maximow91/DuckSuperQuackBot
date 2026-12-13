@@ -1,6 +1,6 @@
 # DuckSuperQuackBot 🦆
 
-Telegram-бот на Node.js и Hono. Показывает погоду, пересчитывает суммы между валютами, присылает фото уток и собак и шутки. Апдейты приходят через вебхук. Бот работает на [Render](https://render.com/).
+Telegram-бот на Node.js и Hono. Показывает погоду, пересчитывает суммы между валютами, присылает фото уток и собак и шутки, переводит с русского на английский. Апдейты приходят через вебхук. Бот работает на [Render](https://render.com/).
 
 ## Команды
 
@@ -12,6 +12,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 | `/duck` ⭐ | случайное фото утки | [random-d.uk](https://random-d.uk/) |
 | `/joke [категория]` | случайная безопасная шутка на английском; категории: Misc, Programming, Pun, Spooky, Christmas | [JokeAPI](https://v2.jokeapi.dev/) |
 | `/dog` | случайное фото собаки | [Dog CEO](https://dog.ceo/dog-api/) |
+| `/translate <текст>` | перевод с русского на английский, до 500 символов, переносы строк сохраняются | [Cloudflare Workers AI](https://developers.cloudflare.com/workers-ai/), модель Mistral Small 3.1 |
 
 На некорректный ввод и сбой внешнего сервиса бот отвечает понятным сообщением.
 
@@ -33,7 +34,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
    pnpm install
    ```
 
-2. Скопировать шаблон переменных окружения и заполнить значения: токен от @BotFather, секрет вебхука, ключ WeatherAPI.com. Пояснения к каждой переменной — в `.env.example`. Файлы `.env` и `.env.local` в `.gitignore`.
+2. Скопировать шаблон переменных окружения и заполнить значения: токен от @BotFather, секрет вебхука, ключ WeatherAPI.com, идентификатор аккаунта и API-токен Cloudflare Workers AI. Пояснения к каждой переменной — в `.env.example`. Файлы `.env` и `.env.local` в `.gitignore`.
 
    ```bash
    cp .env.example .env.local
@@ -75,7 +76,7 @@ C4-диаграммы в формате PlantUML лежат в [docs/c4](docs/c4
 
 - [Context](docs/c4/1-context.puml)
 - [Container](docs/c4/2-container.puml)
-- Component: [обзор](docs/c4/3-component.puml) и срезы по сценариям — [/convert](docs/c4/3-component-convert.puml), [/weather](docs/c4/3-component-weather.puml), [/duck](docs/c4/3-component-duck.puml), [/joke](docs/c4/3-component-joke.puml), [/dog](docs/c4/3-component-dog.puml), [/start и ответ по умолчанию](docs/c4/3-component-simple-replies.puml)
+- Component: [обзор](docs/c4/3-component.puml) и срезы по сценариям — [/convert](docs/c4/3-component-convert.puml), [/weather](docs/c4/3-component-weather.puml), [/duck](docs/c4/3-component-duck.puml), [/joke](docs/c4/3-component-joke.puml), [/dog](docs/c4/3-component-dog.puml), [/translate](docs/c4/3-component-translate.puml), [/start и ответ по умолчанию](docs/c4/3-component-simple-replies.puml)
 - [Deployment, production (Render)](docs/c4/4-deployment-production.puml)
 - [Deployment, local development (Cloudflare Tunnel)](docs/c4/4-deployment-local.puml)
 
