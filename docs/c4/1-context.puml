@@ -5,12 +5,13 @@ title DuckSuperQuackBot: System Context
 
 Person(user, "Telegram user", "Sends commands and other messages to the bot, may edit them")
 
-System(bot, "DuckSuperQuackBot", "Converts currencies, shows the weather, sends duck photos; answers any other message with the list of commands")
+System(bot, "DuckSuperQuackBot", "Converts currencies, shows the weather, sends duck photos and jokes; answers any other message with the list of commands")
 
 System_Ext(telegram, "Telegram", "Messenger and Bot API (api.telegram.org)")
 System_Ext(weather, "WeatherAPI.com", "Current weather by city, requires an API key")
 System_Ext(frankfurter, "Frankfurter", "Currency exchange rates, no key")
 System_Ext(ducks, "random-d.uk", "Random duck photos, no key")
+System_Ext(jokes, "JokeAPI", "Random safe jokes in English, no key")
 
 Rel(user, telegram, "Sends a command, receives the reply", "Telegram client")
 Rel(telegram, bot, "Delivers the update", "HTTPS POST /telegram/webhook")
@@ -18,6 +19,7 @@ Rel(bot, telegram, "Registers the webhook, sends messages and captioned photos",
 Rel(bot, weather, "Gets the current weather", "HTTPS, JSON")
 Rel(bot, frankfurter, "Gets the rate between two currencies and its date", "HTTPS, JSON")
 Rel(bot, ducks, "Gets a photo URL", "HTTPS, JSON")
+Rel(bot, jokes, "Gets a random joke, optionally from a category", "HTTPS, JSON")
 Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
 
 SHOW_LEGEND()

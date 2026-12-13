@@ -22,6 +22,7 @@ Deployment_Node(data, "Data services", "Public internet APIs") {
   Container_Ext(weather, "WeatherAPI.com", "api.weatherapi.com", "Current weather, requires an API key")
   Container_Ext(frankfurter, "Frankfurter", "api.frankfurter.dev", "Currency exchange rates, no key")
   Container_Ext(ducks, "random-d.uk", "random-d.uk/api/v2", "Random duck photos, no key")
+  Container_Ext(jokes, "JokeAPI", "v2.jokeapi.dev", "Random safe jokes, no key")
 }
 
 Rel(repo, service, "Auto-deploy on push to week2", "build and restart")
@@ -31,6 +32,7 @@ Rel(app, botApi, "setWebhook, sendMessage, sendPhoto", "HTTPS, JSON")
 Rel(app, weather, "GET /v1/current.json", "HTTPS, JSON")
 Rel(app, frankfurter, "GET /v2/rate/{base}/{quote}", "HTTPS, JSON")
 Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
+Rel(app, jokes, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
 Rel(botApi, ducks, "Downloads the photo by URL", "HTTP")
 
 SHOW_LEGEND()

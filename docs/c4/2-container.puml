@@ -17,6 +17,7 @@ System_Boundary(bot, "DuckSuperQuackBot") {
 System_Ext(weather, "WeatherAPI.com", "Current weather by city, requires an API key")
 System_Ext(frankfurter, "Frankfurter", "Currency exchange rates, no key")
 System_Ext(ducks, "random-d.uk", "Random duck photos, no key")
+System_Ext(jokes, "JokeAPI", "Random safe jokes in English, no key")
 
 Rel(user, telegram, "Sends a command, receives the reply", "Telegram client")
 Rel_D(telegram, app, "Delivers the update with the secret in a header", "HTTPS POST /telegram/webhook")
@@ -24,6 +25,7 @@ Rel_U(app, telegram, "setWebhook, sendMessage, sendPhoto", "HTTPS, JSON")
 Rel(app, weather, "GET /v1/current.json", "HTTPS, JSON")
 Rel(app, frankfurter, "GET /v2/rate/{base}/{quote}", "HTTPS, JSON")
 Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
+Rel(app, jokes, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
 Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
 
 SHOW_LEGEND()
