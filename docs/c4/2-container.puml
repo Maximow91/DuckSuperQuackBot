@@ -30,7 +30,7 @@ Rel(app, ducks, "GET /api/v2/random", "HTTPS, JSON")
 Rel(app, jokes, "GET /joke/{category}?safe-mode", "HTTPS, JSON")
 Rel(app, dogs, "GET /api/breeds/image/random", "HTTPS, JSON")
 Rel(app, workersAi, "POST /client/v4/accounts/{account}/ai/run/{model}", "HTTPS, JSON")
-Rel(telegram, ducks, "Downloads the photo by URL", "HTTP")
+Rel(telegram, ducks, "Downloads the photo by URL", "HTTPS")
 Rel(telegram, dogs, "Downloads the photo by URL", "HTTPS")
 
 SHOW_LEGEND()

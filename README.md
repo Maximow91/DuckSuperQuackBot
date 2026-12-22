@@ -45,7 +45,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 | 3 | `/Joke PROGRAMMING` | Шутка из Programming: регистр не важен | 04 AC-3 |
 | 4 | `/joke any`, `/joke coding` | Шутка из любой категории и из Programming | 04 AC-14 |
 | 5 | `/joke foo` | `❌ Не нашёл шуток в категории «foo».` + подсказка со списком категорий | 04 AC-6 |
-| 6 | `/joke dark` | `❌ Не нашёл шуток в категории «dark».` + подсказка: бот шутит только в безопасном режиме | 04 AC-13 |
+| 6 | `/joke dark` | `❌ Не нашёл шуток в категории «dark».` + подсказка со списком категорий (категории Dark нет в выдаче: бот шутит только в безопасном режиме) | 04 AC-13 |
 | 7 | `/joke programming please`, `/joke pun,spooky`, `/joke 123` | `🤔 Не понял запрос.` + подсказка | 04 AC-7, AC-12 |
 | 8 | `/dog` | Фото собаки без подписи, не ссылка | [05](docs/specs/05-dog.md) AC-1 |
 | 9 | `/dog пожалуйста` | Фото собаки: лишнее слово игнорируется | 05 AC-4 |
@@ -68,7 +68,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 |---|---|---|---|
 | 17 | `/start` | Приветствие по имени с примерами `/convert`, `/weather`, `/duck`, `/joke`, `/dog`, `/translate` | 06 AC-10 |
 | 18 | `привет` | `Рад буду помочь, выбери команду:` и список команд без `/start` | 06 AC-11 |
-| 19 | Отправить `/joke`, потом исправить сообщение на `/dog` | Фото собаки реплаем на исправленное сообщение | 04 AC-15, 05 AC-10 |
+| 19 | Отправить `/joke`, потом исправить сообщение на `/dog` | Фото собаки реплаем на исправленное сообщение | 05 AC-10 |
 
 ### Сбой внешнего сервиса
 
@@ -84,7 +84,7 @@ Telegram-бот на Node.js и Hono. Показывает погоду, пер�
 
 ## Как запустить локально
 
-Нужны Node.js 20+, [pnpm](https://pnpm.io/) и [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
+Нужны Node.js 20.19+ (флаг `--env-file-if-exists` в `pnpm start` появился в 20.19.0), [pnpm](https://pnpm.io/) и [cloudflared](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/).
 
 1. Установить зависимости:
 
@@ -138,4 +138,4 @@ C4-диаграммы в формате PlantUML лежат в [docs/c4](docs/c4
 - [Deployment, production (Render)](docs/c4/4-deployment-production.puml)
 - [Deployment, local development (Cloudflare Tunnel)](docs/c4/4-deployment-local.puml)
 
-Картинки в репозитории не храним. Посмотреть диаграмму можно в превью PlantUML в редакторе или отрендерить её во временную папку: `plantuml -tpng -o /tmp/c4 docs/c4/*.puml` (путь в `-o` нужен абсолютный, иначе картинки окажутся в `docs/c4/`).
+Картинки диаграмм в репозитории не храним. Посмотреть диаграмму можно в превью PlantUML в редакторе или отрендерить её во временную папку: `plantuml -tpng -o /tmp/c4 docs/c4/*.puml` (путь в `-o` нужен абсолютный, иначе картинки окажутся в `docs/c4/`).

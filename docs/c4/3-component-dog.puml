@@ -13,7 +13,7 @@ Container_Boundary(app, "HTTP application (Node.js + Hono)") {
   Component(router, "telegramWebhookRouter", "presentation, Hono sub-router", "On /dog calls the use case, the argument is ignored; replyToMessageId is the id of an edited message, null for a new one")
   Component(presenter, "getDogPhotoPresenter", "presentation, presenter", "unavailable(), photoNotSent() → text")
   Component(useCase, "getDogPhotoUseCase", "application", "execute({ chatId, replyToMessageId }): gets a photo URL and sends the photo without a caption; if the dog service fails, sends the 'unavailable' message; if Telegram refuses the photo, sends the 'photo not sent' message")
-  Component(dogClient, "dogApiClient", "adapters", "getRandomPhotoUrl() → url; throws unless 200 with status 'success' and a URL in message")
+  Component(dogClient, "dogApiClient", "adapters", "getRandomPhotoUrl() → url; throws unless a 2xx with status 'success' and an https:// URL in message")
   Component(telegramClient, "telegramApiClient", "adapters", "sendPhoto(chatId, photoUrl, caption, replyToMessageId): no caption when null, throws if Telegram refuses; sendMessage(chatId, text, replyToMessageId)")
 }
 

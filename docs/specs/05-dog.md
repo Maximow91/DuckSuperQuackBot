@@ -9,7 +9,7 @@ answers:
   - что бот отвечает, если сервис фото недоступен
   - по каким критериям приёмки проверяется доработка «фото собаки»
 related: [docs/specs/01-currency-exchange.md, docs/specs/02-weather.md, docs/specs/03-duck.md, docs/specs/04-joke.md]
-last_reviewed: 2026-12-13
+last_reviewed: 2026-12-22
 ---
 # ТЗ: Telegram-бот - фото собаки
 
@@ -163,7 +163,7 @@ last_reviewed: 2026-12-13
 | Авторизация | Не нужна, ключ не требуется |
 | Успешный ответ | HTTP `200`, `{"message": "https://images.dog.ceo/breeds/samoyed/n02111889_1937.jpg", "status": "success"}`: `message` — адрес картинки, `status` — `success` |
 | Картинки | На `images.dog.ceo`, формат JPG |
-| Ошибки | `{"status": "error", "message": "Not found", "code": 404}`, HTTP-статус совпадает с `code`. Любой ответ, кроме `200` со `status: "success"` и адресом картинки в `message` (другой статус, `status: "error"`, ответ не в ожидаемом формате, сеть, тайм-аут 5 секунд), — «сервис фото недоступен». Случая «не найдено» у `/dog` нет: у запроса нет параметров |
+| Ошибки | `{"status": "error", "message": "Not found", "code": 404}`, HTTP-статус совпадает с `code`. Любой ответ, кроме успешного статуса (`2xx`) со `status: "success"` и адресом картинки `https://…` в `message` (другой статус, `status: "error"`, адрес не на `https://`, ответ не в ожидаемом формате, сеть, тайм-аут 5 секунд), — «сервис фото недоступен». Случая «не найдено» у `/dog` нет: у запроса нет параметров |
 | Лимиты запросов | В документации не описаны, в ответе сервиса заголовков лимитов нет |
 | Документация | `https://dog.ceo/dog-api/documentation/random`; формат ответов и ошибок — в README исходников сервиса `https://github.com/ElliottLandsborough/dog-ceo-api` |
 
