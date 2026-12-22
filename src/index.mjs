@@ -7,7 +7,7 @@ const missing = config.findMissing();
 
 if (missing.length > 0) {
   console.error(`Missing environment variables: ${missing.join(", ")}`);
-  console.error("Set them in .env (template: .env.example) and restart the bot.");
+  console.error("Set them in .env.local locally or in the Render Secret File .env (template: .env.example) and restart the bot.");
   process.exit(1);
 }
 

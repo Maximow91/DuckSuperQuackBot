@@ -18,7 +18,7 @@ export const getWeatherUseCase = {
       return getWeatherPresenter.cityMissing();
     }
 
-    if (city.length > maxCityLength) {
+    if ([...city].length > maxCityLength) {
       return getWeatherPresenter.cityTooLong();
     }
 

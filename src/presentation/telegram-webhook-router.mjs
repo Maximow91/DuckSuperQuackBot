@@ -17,44 +17,49 @@ telegramWebhookRouter.post("/webhook", async (c) => {
   }
 
   const update = await c.req.json();
-  const message = update.message ?? update.edited_message;
 
-  if (!message?.text) {
-    if (update.message?.chat.type === "private") {
-      await unknownCommandUseCase.execute({ chatId: update.message.chat.id, replyToMessageId: null });
+  try {
+    const message = update.message ?? update.edited_message;
+
+    if (!message?.text) {
+      if (update.message?.chat.type === "private") {
+        await unknownCommandUseCase.execute({ chatId: update.message.chat.id, replyToMessageId: null });
+      }
+
+      return c.json({});
     }
 
-    return c.json({});
-  }
+    const chatId = message.chat.id;
+    const replyToMessageId = parseReplyToMessageId(update);
+    const { command, argument, rawArgument } = parseCommand(message.text);
 
-  const chatId = message.chat.id;
-  const replyToMessageId = parseReplyToMessageId(update);
-  const { command, argument, rawArgument } = parseCommand(message.text);
-
-  switch (command) {
-    case "/start":
-      await startUseCase.execute({ chatId, replyToMessageId, firstName: parseFirstName(message) });
-      break;
-    case "/weather":
-      await getWeatherUseCase.execute({ chatId, replyToMessageId, city: parseCity(argument) });
-      break;
-    case "/convert":
-      await convertCurrencyUseCase.execute({ chatId, replyToMessageId, ...parseConvertArgument(argument) });
-      break;
-    case "/duck":
-      await getDuckPhotoUseCase.execute({ chatId, replyToMessageId });
-      break;
-    case "/joke":
-      await getJokeUseCase.execute({ chatId, replyToMessageId, category: parseCategory(argument) });
-      break;
-    case "/dog":
-      await getDogPhotoUseCase.execute({ chatId, replyToMessageId });
-      break;
-    case "/translate":
-      await translateTextUseCase.execute({ chatId, replyToMessageId, text: parseText(rawArgument) });
-      break;
-    default:
-      await unknownCommandUseCase.execute({ chatId, replyToMessageId });
+    switch (command) {
+      case "/start":
+        await startUseCase.execute({ chatId, replyToMessageId, firstName: parseFirstName(message) });
+        break;
+      case "/weather":
+        await getWeatherUseCase.execute({ chatId, replyToMessageId, city: parseCity(argument) });
+        break;
+      case "/convert":
+        await convertCurrencyUseCase.execute({ chatId, replyToMessageId, ...parseConvertArgument(argument) });
+        break;
+      case "/duck":
+        await getDuckPhotoUseCase.execute({ chatId, replyToMessageId });
+        break;
+      case "/joke":
+        await getJokeUseCase.execute({ chatId, replyToMessageId, category: parseCategory(argument) });
+        break;
+      case "/dog":
+        await getDogPhotoUseCase.execute({ chatId, replyToMessageId });
+        break;
+      case "/translate":
+        await translateTextUseCase.execute({ chatId, replyToMessageId, text: parseText(rawArgument) });
+        break;
+      default:
+        await unknownCommandUseCase.execute({ chatId, replyToMessageId });
+    }
+  } catch (error) {
+    console.error("webhook:", error.message);
   }
 
   return c.json({});
